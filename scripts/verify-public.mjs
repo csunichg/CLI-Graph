@@ -11,8 +11,8 @@ if (args.length > 1 || (args.length === 1 && args[0] !== '--native')) {
   console.error('Usage: node scripts/verify-public.mjs [--native]');
   process.exit(2);
 }
-if (!['win32', 'linux'].includes(process.platform)) {
-  console.error('Public verification currently targets Windows and Linux.');
+if (!['win32', 'linux', 'darwin'].includes(process.platform)) {
+  console.error('Public verification currently targets Windows, Linux and experimental macOS.');
   process.exit(2);
 }
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-graph-public-'));
@@ -34,12 +34,16 @@ const run = (cmd, commandArgs) => {
   if (result.signal || result.status!==0) throw new Error(`verification failed: status=${result.status}, signal=${result.signal}`);
 };
 try {
-  const relativeTests = fs.readdirSync(path.join(root,'tests')).filter(name=>name.endsWith('.test.mjs')).sort().map(name=>`tests/${name}`);
+  let relativeTests = fs.readdirSync(path.join(root,'tests')).filter(name=>name.endsWith('.test.mjs')).sort().map(name=>`tests/${name}`);
+  // The Darwin integration is experimental. Existing Windows/Linux module
+  // install fixtures assert x64-specific asset names and are not Mac acceptance.
+  if(process.platform==='darwin')relativeTests=relativeTests.filter(p=>/tests\/(macos-sessions|macos-integration|receipt-flow|receipt-map|task-receipts|task-timeline|usage-snapshot|process-collapse|process-view|process-resources|project-view|problem-report)\.test\.mjs$/.test(p));
   if (!relativeTests.length) throw new Error('No public unit tests found');
   run(process.execPath,['--test', ...relativeTests]);
   if (process.platform==='linux') run('python3',['-B','tests/linux-desktop-recovery-smoke.py']);
   if (args.includes('--native')) {
     if(process.platform==='linux') run(process.execPath,['tests/modular-native-smoke.mjs']);
+    else if(process.platform==='darwin')run(process.execPath,['tests/macos-native-smoke.mjs']);
     else {
       run('dotnet.exe',['build/modular-windows-probe/ModularWindowsProbe.dll','--self-test']);
       run(process.execPath,['tests/windows-modular-native-smoke.mjs']);

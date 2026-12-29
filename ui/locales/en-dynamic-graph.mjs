@@ -71,6 +71,7 @@ export default Object.freeze({
 "模拟进程":"Simulated processes",
 "Linux 系统进程":"Linux processes",
 "Windows 系统进程":"Windows processes",
+"macOS 系统进程":"macOS processes",
 "模拟会话":"Simulated sessions",
 "本地会话信息":"Local session data",
 "实际任务分发":"Actual task delegation",

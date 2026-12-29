@@ -197,6 +197,7 @@ export default Object.freeze({
 "实机":"Real device",
 "Linux 实时":"Linux live",
 "Windows 实时":"Windows live",
+"macOS 实时":"macOS live",
 " 原始进程 / ":" raw processes / ",
 " 后台 / ":" background / ",
 " 已折叠":" folded",

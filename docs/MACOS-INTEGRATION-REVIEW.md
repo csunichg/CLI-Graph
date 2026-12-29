@@ -54,3 +54,22 @@ actual macOS device first-run and signed/package/tray behavior. No macOS
 device was available during this review. The existing branch is a preview
 contribution, not a supported platform in the Windows/Linux development
 candidate. Intel macOS and other ARM64 platforms remain deferred.
+
+## Separate integration candidate (development only)
+
+The integration branch preserves the original collaborator history. The shared
+UI and protocol remain the latest development tree. The Apple Silicon host
+starts with the same paused welcome guide, allows empty scope, never auto-starts
+session reading, and provides official installation/sign-in links only. Other
+vendor DLCs are not advertised as compatible. The contributed process probe
+classifies same-user exact BSD process names as **candidates** only (no argv,
+executable-path or CLI-session identity claim); selected process identities
+are rechecked before ancestry emission. CPU/RSS, token throughput, and context
+capacity on macOS remain unknown unless a future validated source provides them.
+Session counters distinguish zero and missing. The prototype requires an
+existing native arm64 Node.js 24+; the folder layout must be retained and the
+app is ad-hoc signed, not notarized. No GitHub release or CI artifact upload is
+enabled by this draft. The experimental workflow builds and unpacks the app,
+then runs model-free Mac-specific and platform-independent fixtures. It does
+not assert actual desktop interaction, signed distribution, or general
+cross-platform acceptance. Native menu/alerts remain Chinese.

@@ -202,7 +202,7 @@ function renderDetail(){
 function renderSources(){
  const s=$('sources');s.replaceChildren();const p=current?.process_streams?.[0],q=current?.session_feed;
  const partitions=Array.isArray(q?.partitions)?q.partitions.filter(x=>Array.isArray(x.modules)&&x.modules.every(m=>Object.hasOwn(names,m))).map(x=>[x.modules.map(m=>names[m]).join(' / ')+tr(' 会话'),x.health]):[];
- for(const [name,value] of [[(demoMode?tr('模拟进程'):current?.mode==='live_linux'||['agentspeed-linux-p1','cli-graph-linux-modular'].includes(p?.context?.source)?tr('Linux 系统进程'):tr('Windows 系统进程')),p?.health||'unavailable'],[demoMode?tr('模拟会话'):tr('本地会话信息'),q?.health||'unavailable'],...partitions,[tr('实际任务分发'),'unknown']]){
+ for(const [name,value] of [[(demoMode?tr('模拟进程'):current?.mode==='live_macos'||current?.cli_help?.platform==='darwin'||p?.context?.source==='cli-graph-macos-modular'?tr('macOS 系统进程'):current?.mode==='live_linux'||['agentspeed-linux-p1','cli-graph-linux-modular'].includes(p?.context?.source)?tr('Linux 系统进程'):tr('Windows 系统进程')),p?.health||'unavailable'],[demoMode?tr('模拟会话'):tr('本地会话信息'),q?.health||'unavailable'],...partitions,[tr('实际任务分发'),'unknown']]){
   const row=elem('div',undefined,'source'),b=elem('span');badge(b,label(value),['ready','degraded','unavailable'].includes(value)?value:'neutral');row.append(elem('span',name),b);s.append(row);
  }
 }
@@ -966,7 +966,7 @@ function render(){
  const replay=current.mode==='replay_capture';
  if(replay&&!replayInitialized){$('history').checked=true;replayInitialized=true;}
  syncModuleFilters();flatten();
- badge($('mode'),demoMode?tr('演示 · 模拟'):replay?tr('录制回放 · ')+(current.evidence_class==='synthetic'?tr('合成'):tr('实机')):current.mode==='live_linux'?tr('Linux 实时'):tr('Windows 实时'),demoMode||replay?'replay':'ready');
+ badge($('mode'),demoMode?tr('演示 · 模拟'):replay?tr('录制回放 · ')+(current.evidence_class==='synthetic'?tr('合成'):tr('实机')):current.mode==='live_macos'||current.cli_help?.platform==='darwin'?tr('macOS 实时'):current.mode==='live_linux'||current.cli_help?.platform==='linux'?tr('Linux 实时'):current.mode==='live_windows'||current.cli_help?.platform==='win32'?tr('Windows 实时'):tr('未知'),demoMode||replay?'replay':'ready');
  const processState=current.process_streams?.[0]?.health||'unavailable',metrics=displayed();
  $('processCount').textContent=metrics.runtimeCount;
  $('processBreakdown').textContent=metrics.rawCount+tr(' 原始进程 / ')+metrics.services+tr(' 后台 / ')+metrics.folded.size+tr(' 已折叠')+(metrics.unresolvedLaunchers?' / '+metrics.unresolvedLaunchers+tr(' 未折叠启动器'):'');
