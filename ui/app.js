@@ -1,5 +1,6 @@
 'use strict';
 import {processView,graphLayout,routeEdgePaths,isFreshRelation,NW,NH} from '/process-view.mjs';
+import {receiptFlowView} from '/receipt-flow.mjs';
 import {authenticationGuide} from '/auth-guide.mjs';
 import {diagnosticView,diagnosticExport} from '/diagnostic-view.mjs';
 const $=id=>document.getElementById(id);
@@ -282,7 +283,7 @@ function updateMonitorButton(){
 }
 $('pauseMonitoring').addEventListener('click',async()=>{
  const c=current?.monitor_control;if(c?.supported!==true||monitorBusy||monitorScopeBusy||monitorDisconnected||current?.consumer?.started===false)return;monitorBusy=true;updateMonitorButton();
- try{const action=c.paused?'resume':'pause';const r=await fetch('/api/monitor/'+action,{method:'POST',headers:{'X-Graph-Token':token},cache:'no-store'});if(!r.ok)throw Error('monitor control failed');const next=await r.json();current={...current,monitor_control:next};updateMonitorButton();$('notice').textContent=next.paused?'监控已暂停，正在运行的 CLI 不会被关闭。':'正在重新检测工具，暂停期间不补造退出记录。';}
+ try{const action=c.paused?'resume':'pause';const r=await fetch('/api/monitor/'+action,{method:'POST',headers:{'X-Graph-Token':token},cache:'no-store'});if(!r.ok)throw Error('monitor control failed');const next=await r.json();current={...current,monitor_control:next};updateMonitorButton();renderReceiptFlow();$('notice').textContent=next.paused?'监控已暂停，正在运行的 CLI 不会被关闭。':'正在重新检测工具，暂停期间不补造退出记录。';}
  catch{$('notice').textContent='监控操作未确认，请稍后查看连接状态。';}
  finally{monitorBusy=false;updateMonitorButton();}
 });
@@ -390,6 +391,26 @@ function renderCliHelp(){
 }
 const receiptNames={...names,'local-controller':'本机编排器','local-worker':'本机工作进程'};
 const receiptKinds={dispatched:'任务已发送',accepted:'任务已接收',started:'开始执行',waiting_approval:'等待审批',approved:'已批准（回执）',denied:'已拒绝（回执）',completed:'执行方报告完成',failed:'执行方报告失败',cancelled:'已取消',result_returned:'已返回结果'};
+let receiptFlowKey='';
+function renderReceiptFlow(){
+ const panel=$('receiptFlowPanel'),holder=$('receiptFlowRows');
+ const v=receiptFlowView(current?.task_receipts,{paused:current?.monitor_control?.paused===true,disconnected:monitorDisconnected,replay:current?.mode==='replay_capture'||!!frozenTasks});
+ const visible=v.available&&(v.confirmed+v.unconfirmed+v.invalid)>0;
+ panel.hidden=!visible;if(!visible){panel.open=false;receiptFlowKey='';holder.replaceChildren();return;}
+ $('receiptFlowSummary').textContent='任务回执 · 已核对接收 '+v.confirmed+(v.unconfirmed?' · 未核实接收 '+v.unconfirmed:'')+(v.active?'':' · 非实时');
+ const key=JSON.stringify(v);if(key===receiptFlowKey)return;receiptFlowKey=key;
+ const focused=document.activeElement?.dataset?.flowPair;holder.replaceChildren();
+ if(v.unconfirmed)holder.append(elem('p',v.unconfirmed+' 项任务暂无匹配的接收回执，不绘制传递连线。','muted receipt-flow-unconfirmed'));
+ if(v.invalid)holder.append(elem('p',v.invalid+' 项回执序列不完整或冲突，未显示关系。','muted'));
+ for(const p of v.pairs){
+  const b=elem('button',undefined,'receipt-flow-row');b.type='button';b.dataset.flowPair=p.id;b.dataset.motion=p.motion||'none';b.setAttribute('aria-label',receiptNames[p.from]+' 到 '+receiptNames[p.to]+' 的任务回执，'+p.count+' 项，查看最新任务');
+  const chain=elem('span',undefined,'receipt-chain'),start=elem('strong',receiptNames[p.from],'receipt-node'),end=elem('strong',receiptNames[p.to],'receipt-node');
+  const reverse=p.motion==='return',edge=elem('span',undefined,'receipt-edge'+(reverse?' reverse':'')+(p.motion?' moving':''));edge.append(elem('span',reverse?'←':'→','receipt-arrow'));chain.append(start,edge,end);
+  const meta=elem('small',p.count+' 项 · '+p.working+' 进行中 · '+p.waiting+' 等待审批 · '+p.ended+' 已结束'+(p.returned?' · '+p.returned+' 已报告返回':'')+(p.motion==='return'?' · 新结果回执':p.motion==='outbound'?' · 新接收回执':'')+' · '+receiptKinds[p.latest.state],'muted');
+  b.append(chain,meta);b.addEventListener('click',()=>{selectedReceipt=p.latest.task_key;activatePage('tasks');$('receiptEventDetails').open=true;renderReceipts();$('receiptPanel').scrollIntoView({block:'start'});});holder.append(b);
+ }
+ if(focused)[...holder.querySelectorAll('[data-flow-pair]')].find(x=>x.dataset.flowPair===focused)?.focus({preventScroll:true});
+}
 function renderReceipts(disconnected=false){
  const data=current?.task_receipts,list=$('receiptList'),events=$('receiptEvents');list.replaceChildren();events.replaceChildren();$('clearReceiptFilter').hidden=!selectedReceipt;
  const active=data?.state==='enabled'&&!disconnected&&!current?.monitor_control?.paused;
@@ -746,7 +767,7 @@ function render(){
  $('notice').classList.toggle('attention',!!current?.monitor_control?.paused||replay||processState!=='ready');
  $('notice').textContent=current?.monitor_control?.paused?'已暂停采集，实际 CLI 继续运行。':replay?'历史回放，不是正在运行的 CLI。':processState!=='ready'?'采集状态：'+label(processState)+'。'+(processState==='degraded'?'部分信息暂不可用。':''):'连线仅表示已确认的启动关系，不代表任务传输。';
  if(metrics.hidden)$('notice').textContent+=' 有 '+metrics.hidden+' 个历史节点未展示。';
- renderGraph();renderDetail();renderSources();renderSessions();renderTelemetry();renderTasks();renderReceipts();renderCliHelp();renderSidebarTools();renderRecentActivity();renderConsumer();renderMonitorMode();syncNotificationOptions();updateMonitorButton();observeNotifications();
+ renderGraph();renderReceiptFlow();renderDetail();renderSources();renderSessions();renderTelemetry();renderTasks();renderReceipts();renderCliHelp();renderSidebarTools();renderRecentActivity();renderConsumer();renderMonitorMode();syncNotificationOptions();updateMonitorButton();observeNotifications();
 }
 for(const c of document.querySelectorAll('.toolbar input'))c.addEventListener('change',()=>{if(current)render();});
 let lastWidth=0;

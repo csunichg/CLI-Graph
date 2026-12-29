@@ -72,6 +72,7 @@
        <div id="consumerToolCards" class="consumer-tool-cards" hidden></div>
        <p id="consumerSetupStatus" role="status" aria-live="polite" class="consumer-status">等待检查。</p>
       </section>
+      <details id="receiptFlowPanel" class="disclosure receipt-flow-panel" hidden><summary id="receiptFlowSummary">任务回执</summary><div id="receiptFlowRows" class="receipt-flow-rows"></div><p class="muted receipt-flow-note">仅为本机编排器报告、已核对发送与接收回执的工具级关系；并未绑定进程 PID 或核实模型执行结果。与系统启动关系独立。</p></details>
       <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="img" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong>等待工具运行</strong><p>启动 CLI 后，节点会自动出现。</p></div></div></div>
       <div class="canvas-bottom"><details id="graphLegendDetails" class="disclosure"><summary>图例</summary><div class="legend"><span><i class="line solid"></i>已确认的启动关系</span><span><i class="line dashed"></i>暂未确认 / 已退出</span><span><i class="line flow"></i>新确认的启动关系（非任务传输）</span></div></details><span class="legend-help" id="scrollHint">自动适应 · 点击节点或连线查看证据</span></div>
     </section>
