@@ -22,7 +22,7 @@ export async function startGraphServer(provider,{port=0,receiptActors=null,onShu
     const reply=(code,body,type='text/plain; charset=utf-8')=>{res.writeHead(code,{...headers,'Content-Type':type});res.end(body);};
     const topNavigation=req.url==='/'&&req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document';
     if(req.headers.host!==authority||(req.headers.origin&&req.headers.origin!==origin)||(!['same-origin','none',undefined].includes(req.headers['sec-fetch-site'])&&!topNavigation))return reply(403,'Forbidden');
-    if(req.method==='POST'&&(req.url==='/api/monitor/mode'||/^\/api\/monitor\/session-install\/(dsh|kimi-code|minimax-code)$/.test(req.url||''))){
+    if(req.method==='POST'&&(req.url==='/api/monitor/mode'||/^\/api\/monitor\/session-(?:install|download|remove)\/(dsh|kimi-code|minimax-code)$/.test(req.url||''))){
       if(!consumerMonitorMode)return reply(404,'Not found');
       if(req.headers.origin!==origin||!tokenMatches(req.headers['x-graph-token'],token))return reply(403,'Local graph control required');
       if(!consumerSetup?.started)return reply(409,JSON.stringify({error:'MONITOR_NOT_READY'}),'application/json; charset=utf-8');
@@ -30,7 +30,8 @@ export async function startGraphServer(provider,{port=0,receiptActors=null,onShu
       const failure=e=>{const code=String(e?.message||'');return reply(409,JSON.stringify({error:/^[A-Z][A-Z0-9_]{1,95}$/.test(code)?code:'MONITOR_SCOPE_UNAVAILABLE'}),json);};
       if(req.url!=='/api/monitor/mode'){
        if(req.headers['transfer-encoding']||(req.headers['content-length']!==undefined&&req.headers['content-length']!=='0'))return reply(400,'No request body expected');
-       try{return reply(200,JSON.stringify(consumerMonitorMode.install(req.url.split('/').at(-1))),json);}catch(e){return failure(e);}
+       const route=req.url.split('/'),id=route.at(-1),action=route.at(-2);
+       const run=async()=>{try{const result=action==='session-download'?await consumerMonitorMode.download(id):action==='session-remove'?consumerMonitorMode.remove(id):consumerMonitorMode.install(id);return reply(200,JSON.stringify(result),json);}catch(e){return failure(e);}};void run();return;
       }
       const length=req.headers['content-length'];
       if(req.headers['transfer-encoding']||req.headers['content-type']!=='application/json'||typeof length!=='string'||!/^\d{1,3}$/.test(length)||Number(length)<1||Number(length)>512)return reply(400,'Invalid monitor scope payload');

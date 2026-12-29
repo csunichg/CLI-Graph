@@ -104,6 +104,7 @@ internal sealed class OwnedGraph : IDisposable
         using var res = await http.SendAsync(req);
         res.EnsureSuccessStatusCode();
         using var json = JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync());
+        if (json.RootElement.TryGetProperty("monitor_mode", out var monitor) && monitor.ValueKind == JsonValueKind.Object && monitor.TryGetProperty("downloading", out var downloading) && downloading.ValueKind == JsonValueKind.True) return true;
         if (!json.RootElement.TryGetProperty("consumer", out var c)) return false;
         return (c.TryGetProperty("preparing", out var preparing) && preparing.ValueKind == JsonValueKind.True) ||
                (c.TryGetProperty("job", out var job) && job.ValueKind == JsonValueKind.Object &&
