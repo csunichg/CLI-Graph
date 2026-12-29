@@ -48,5 +48,9 @@ export default Object.freeze({
 "陈旧或冲突记录：":"Stale or conflicting records: ",
 "最后活动：":"Last activity: ",
 "Token（当前工作区可见部分）：":"Tokens (observed by current workspace): ",
-"查看任务":"View tasks"
+"查看任务":"View tasks" ,
+"非实时记录":"Not live",
+"已核对接收：":"Verified: ",
+"未核实接收：":"Unverified: ",
+"证据不完整：":"Incomplete: "
 });

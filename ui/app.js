@@ -2,6 +2,7 @@
 import {processView,graphLayout,routeEdgePaths,isFreshRelation,graphEmptyState,NW,NH} from '/process-view.mjs';
 import {usageCoverage} from '/usage-coverage.mjs';
 import {receiptFlowView} from '/receipt-flow.mjs';
+import {receiptMap} from '/receipt-map.mjs';
 import {authenticationGuide} from '/auth-guide.mjs';
 import {diagnosticView,diagnosticExport} from '/diagnostic-view.mjs';
 import {demoSnapshot} from '/demo-snapshot.mjs';
@@ -434,7 +435,7 @@ function locateNotification(group){
   (card||$('taskTimeline')).scrollIntoView({block:'center'});if(!exists)$('notifyStatus').textContent=tr('该任务已不在当前观察窗口，已定位到实时记录。');
  }else if(group.source==='receipt'&&typeof ref==='string'&&ref.startsWith('receipt:')){
   const key=ref.slice(8),exists=(current?.task_receipts?.tasks||[]).some(t=>t.task_key===key);
-  selectedReceipt=exists?key:null;$('receiptEventDetails').open=true;renderReceipts();const row=[...$('receiptList').querySelectorAll('[data-task-ref]')].find(x=>x.dataset.taskRef===ref);
+  receiptReplay=null;selectedReceipt=exists?key:null;$('receiptEventDetails').open=true;renderReceipts();const row=[...$('receiptList').querySelectorAll('[data-task-ref]')].find(x=>x.dataset.taskRef===ref);
   (row||$('receiptPanel')).scrollIntoView({block:'center'});if(!exists)$('notifyStatus').textContent=tr('该回执已不在当前观察窗口。');
  }else {$('taskTimelineDetails').open=true;$('taskTimeline').scrollIntoView({block:'start'});}
 }
@@ -481,7 +482,7 @@ const receiptKinds={dispatched:tr('任务已发送'),accepted:tr('任务已接�
 let receiptFlowKey='';
 function currentReceiptView(disconnected=false){return receiptFlowView(current?.task_receipts,{paused:current?.monitor_control?.paused===true,disconnected:monitorDisconnected||disconnected,replay:current?.mode==='replay_capture'||!!frozenTasks,demo:demoMode});}
 function receiptStatus(t){return receiptKinds[t.state]+(!t.accepted?tr(' · 接收未核实'):'')+(t.failed&&t.state==='result_returned'?tr(' · 执行方报告失败或拒绝'):'')+(t.quiet?tr(' · 最近5分钟无新回执'):'');}
-function focusReceipt(t){if(!t)return;selectedReceipt=t.task_key;activatePage('tasks');$('receiptEventDetails').open=true;renderReceipts();$('receiptPanel').scrollIntoView({block:'start'});}
+function focusReceipt(t){if(!t)return;receiptReplay=null;selectedReceipt=t.task_key;activatePage('tasks');$('receiptEventDetails').open=true;renderReceipts();$('receiptPanel').scrollIntoView({block:'start'});}
 function receiptAttention(v){const b=$('receiptAttention'),count=v.attention.length;b.hidden=!count;$('receiptAttentionCount').textContent=String(count);b.title=count?tr('需要关注的任务 · ')+count:tr('需要关注的任务');b.setAttribute('aria-label',b.title);}
 $('receiptAttention').addEventListener('click',()=>focusReceipt(currentReceiptView().attention[0]));
 function renderReceiptFlow(){
@@ -503,9 +504,36 @@ function renderReceiptFlow(){
  }
  if(focused)[...holder.querySelectorAll('[data-flow-pair]')].find(x=>x.dataset.flowPair===focused)?.focus({preventScroll:true});
 }
+let receiptMapKey='',receiptReplay=null;
+function renderReceiptMap(view){
+ if($('page-tasks').hidden)return;
+ const model=receiptMap(view),svg=$('receiptMapSvg'),holder=$('receiptMapPairs');
+ const state=demoMode?tr('模拟回执'):!view.available?tr('未启用'):view.active?tr('已启用'):tr('非实时记录');
+ textOf($('receiptMapState'),state);textOf($('receiptMapNote'),tr('已核对接收：')+view.confirmed+' · '+tr('未核实接收：')+view.unconfirmed+' · '+tr('证据不完整：')+view.invalid);
+ $('receiptMapBody').hidden=!model.edges.length;$('receiptMapEmpty').hidden=model.edges.length>0;
+ const key=JSON.stringify(model);if(key===receiptMapKey)return;receiptMapKey=key;
+ const focused=document.activeElement?.dataset?.mapPair,scroll=$('receiptMapScroll').scrollLeft;
+ svg.replaceChildren();holder.replaceChildren();attr(svg,'width',model.width);attr(svg,'height',model.height);attr(svg,'viewBox','0 0 '+model.width+' '+model.height);
+ const def=svgElement('defs'),arrow=svgElement('marker',{id:'receipt-map-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});
+ arrow.append(svgElement('path',{d:'M0 0 L10 5 L0 10z',class:'receipt-map-arrow'}));def.append(arrow);svg.append(def);
+ for(const p of model.edges){
+  const group=svgElement('g',{class:'receipt-map-edge'+(p.waiting?' waiting':p.target.failed?' failed':''),tabindex:0,role:'button','aria-label':receiptNames[p.from]+' → '+receiptNames[p.to]+' · '+tr('任务')+' '+p.count, 'data-map-pair':p.id,'data-motion':p.motion||'none'});
+  group.append(svgElement('path',{d:p.path,class:'receipt-map-line','marker-end':'url(#receipt-map-arrow)'}));
+  if(p.motion)group.append(svgElement('path',{d:p.path,class:'receipt-map-travel '+p.motion,'aria-hidden':'true'}));
+  group.append(svgElement('path',{d:p.path,class:'receipt-map-hit'}));group.addEventListener('click',()=>focusReceipt(p.target));group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();focusReceipt(p.target);}});svg.append(group);
+  const b=elem('button',receiptNames[p.from]+' → '+receiptNames[p.to]+' · '+tr('任务')+' '+p.count+' · '+receiptStatus(p.target),'receipt-map-pair');b.type='button';b.dataset.mapPair=p.id;b.addEventListener('click',()=>focusReceipt(p.target));holder.append(b);
+ }
+ for(const a of model.nodes){const g=svgElement('g',{class:'receipt-map-actor','data-actor':a.id});g.append(svgElement('rect',{x:a.x-model.actorWidth/2,y:a.y-model.actorHeight/2,width:model.actorWidth,height:model.actorHeight,rx:9}),svgElement('text',{x:a.x,y:a.y+4,'text-anchor':'middle'},receiptNames[a.id]));svg.append(g);}
+ $('receiptMapScroll').scrollLeft=scroll;if(focused)[...svg.querySelectorAll('[data-map-pair]'),...holder.children].find(el=>el.dataset.mapPair===focused)?.focus({preventScroll:true});
+}
 function renderReceipts(disconnected=false){
  const data=current?.task_receipts,list=$('receiptList'),events=$('receiptEvents');list.replaceChildren();events.replaceChildren();$('clearReceiptFilter').hidden=!selectedReceipt;
- const view=currentReceiptView(disconnected),active=view.active;receiptAttention(view);
+ const view=currentReceiptView(disconnected),active=view.active;receiptAttention(view);renderReceiptMap(view);
+ const selectedRow=view.rows.find(t=>t.task_key===selectedReceipt);if(!selectedRow||receiptReplay?.key!==selectedReceipt)receiptReplay=null;
+ // Drop replay if the validated chain was reset or replaced; a longer chain may
+ // extend the live record without changing the frozen replay prefix.
+ if(receiptReplay&&!receiptReplay.trace.every((e,i)=>JSON.stringify(e)===JSON.stringify(selectedRow.trace[i])))receiptReplay=null;
+ $('receiptReplayControls').hidden=!selectedRow;$('receiptReplayStart').hidden=!!receiptReplay;$('receiptReplayEnd').hidden=!receiptReplay;$('receiptReplayStepLabel').hidden=!receiptReplay;$('receiptReplayNote').hidden=!receiptReplay;
  badge($('receiptState'),demoMode?tr('模拟回执'):(disconnected||monitorDisconnected)?tr('连接中断'):current?.monitor_control?.paused||data?.state==='paused'?tr('已暂停'):(frozenTasks||current?.mode==='replay_capture')&&view.available?tr('历史浏览'):active?tr('已启用'):tr('未启用'),active?'ready':'neutral');
  $('receiptSummary').textContent=demoMode?tr('合成的示例任务，不代表本机编排器、模型或真实任务。'):view.available||disconnected||monitorDisconnected?tr('仅显示经本机授权编排器报告的回执；命令包装的结束表示进程退出结果，不等同模型任务成功。图谱不会执行或批准任务。')+(data?.at_capacity?tr(' 本次记录已达上限。'):''):tr('等待明确的编排器回执；不从启动关系猜测任务');
  if(!view.rows.length){list.append(elem('p',view.invalid?tr('回执证据不完整或存在冲突，未展示任务关系。'):active?tr('正在等待明确的任务分发回执。'):tr('启动时选择 --receipts 才会接收本机编排器回执。'),'muted'));events.append(elem('p',tr('暂无可核实回执。'),'muted'));return;}
@@ -518,14 +546,19 @@ function renderReceipts(disconnected=false){
   const start=elem('strong',receiptNames[t.from],'receipt-node'),end=elem('strong',receiptNames[t.to],'receipt-node');
   const returned=t.returned,edge=elem('div',undefined,'receipt-edge'+(returned?' reverse':'')+(!t.accepted?' unconfirmed':'')+(t.motion?' moving':''));
   edge.append(elem('span',!t.accepted?'?':returned?'←':'→','receipt-arrow'));chain.append(start,edge,end);
-  row.append(chain,elem('small',tr('任务 ')+anon(t.task_key)+' · '+receiptStatus(t)+tr(' · 最后回执 ')+humanTime(t.last_ms),'muted receipt-status'));row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label',tr('查看任务 ')+anon(t.task_key)+tr(' 的传递记录'));const select=()=>{selectedReceipt=t.task_key;$('receiptEventDetails').open=true;renderReceipts();};row.addEventListener('click',select);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}});list.append(row);
+  row.append(chain,elem('small',tr('任务 ')+anon(t.task_key)+' · '+receiptStatus(t)+tr(' · 最后回执 ')+humanTime(t.last_ms),'muted receipt-status'));row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label',tr('查看任务 ')+anon(t.task_key)+tr(' 的传递记录'));const select=()=>{receiptReplay=null;selectedReceipt=t.task_key;$('receiptEventDetails').open=true;renderReceipts();};row.addEventListener('click',select);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}});list.append(row);
  }
- for(const e of [...(data.events||[])].reverse().filter(e=>!selectedReceipt||e.task_key===selectedReceipt).slice(0,80)){
+ const step=$('receiptReplayStep');if(receiptReplay){step.max=String(receiptReplay.trace.length);step.value=String(receiptReplay.step);const event=receiptReplay.trace[receiptReplay.step-1];textOf($('receiptReplayAt'),receiptReplay.step+'/'+receiptReplay.trace.length+' · '+receiptKinds[event.kind]+' · '+humanTime(event.received_at_ms));}
+ const verifiedEvents=receiptReplay?receiptReplay.trace.slice(0,receiptReplay.step):selectedReceipt?(selectedRow?.trace||[]):view.rows.flatMap(t=>t.trace).sort((a,b)=>b.received_at_ms-a.received_at_ms||b.sequence-a.sequence);
+ for(const e of (selectedReceipt?verifiedEvents.slice(-80):verifiedEvents.slice(0,80))){
   if(!Object.hasOwn(receiptNames,e.actor)||!Object.hasOwn(receiptKinds,e.kind))continue;
-  const row=elem('div',undefined,'diagnostic-row');row.append(elem('span',humanTime(e.received_at_ms),'log-time'),elem('strong',receiptKinds[e.kind]),elem('span',receiptNames[e.actor]+' · '+anon(e.task_key),'muted'));events.append(row);
+  const row=elem('div',undefined,'diagnostic-row');row.append(elem('span',humanTime(e.received_at_ms),'log-time'),elem('strong',receiptKinds[e.kind]),elem('span',receiptNames[e.actor]+' · #'+e.sequence+' · '+anon(e.task_key),'muted'));events.append(row);
  }
 }
-$('clearReceiptFilter').addEventListener('click',()=>{selectedReceipt=null;renderReceipts();});
+$('clearReceiptFilter').addEventListener('click',()=>{receiptReplay=null;selectedReceipt=null;renderReceipts();});
+$('receiptReplayStart').addEventListener('click',()=>{const row=currentReceiptView().rows.find(t=>t.task_key===selectedReceipt);if(!row?.trace.length)return;receiptReplay={key:row.task_key,trace:row.trace.map(e=>({...e})),step:1};renderReceipts();});
+$('receiptReplayStep').addEventListener('input',()=>{if(!receiptReplay)return;receiptReplay.step=Math.max(1,Math.min(receiptReplay.trace.length,Number($('receiptReplayStep').value)||1));renderReceipts();});
+$('receiptReplayEnd').addEventListener('click',()=>{receiptReplay=null;renderReceipts();});
 // Historical archive is deliberately separate from current graph/tasks and notification input.
 let archivePreview=null,archiveBusy=false,archiveExportRows=[];
 const archiveSources={runtime_metadata:tr('CLI 记录'),orchestrator_report:tr('编排器回执'),diagnostic:tr('诊断')};
@@ -579,6 +612,7 @@ function activatePage(page,{focus=true,scroll=true}={}){
  if(page==='overview'&&current)requestAnimationFrame(()=>{renderGraph();renderDetail();$('graphScroll').scrollLeft=savedOverviewScroll;});
  if(page==='sessions'&&current)renderUsageDetails(current.usage_summary);
  if(page==='projects'&&current)renderProjects();
+ if(page==='tasks'&&current)renderReceipts();
 }
 for(const button of document.querySelectorAll('[data-page],[data-jump]'))button.addEventListener('click',()=>activatePage(button.dataset.page||button.dataset.jump));
 document.querySelector('.brand')?.addEventListener('click',e=>{e.preventDefault();activatePage('overview');});
@@ -776,7 +810,7 @@ const scopeStateLabels={disabled:tr('组件未启用'),available:tr('会话组�
 const scopeErrors={REMOTE_SESSION_UNAVAILABLE:tr('当前发行版没有可下载的已验证会话组件。可使用完整离线包。'),SESSION_REMOVE_REQUIRES_PAUSED_DISABLED:tr('先切换为基础监控并暂停，再移除会话组件。'),MONITOR_NOT_READY:tr('请先开始使用，等待其他安装操作结束。'),SESSION_SELECTION_UNAVAILABLE:tr('所选组件尚未启用或校验未通过，请检查列表。'),SESSION_CONSENT_REQUIRED:tr('请先选择工具并同意本地会话读取。'),SESSION_COMPANION_UNAVAILABLE:tr('没有可验证的本地会话包。请检查发行包是否完整。'),SESSION_COMPANION_VERIFICATION_FAILED:tr('本地会话组件校验或安装失败；没有启动组件。'),MONITOR_SCOPE_STOP_FAILED:tr('未能确认旧采集器已停止。请重新启动本程序；未启用新范围。'),MONITOR_SCOPE_UNAVAILABLE:tr('范围切换未完成，请重新检查组件。'),MONITOR_SCOPE_START_FAILED:tr('新采集器启动失败，已回到暂停的基础监控。可恢复监控重试。')};
 const scopeError=code=>scopeErrors[code]||consumerErrors[code]||tr('操作未完成，请检查连接或诊断日志。');
 function clearScopeMemory(){
- frozenTasks=null;selectedTask=null;selectedReceipt=null;selected=null;
+ frozenTasks=null;selectedTask=null;selectedReceipt=null;receiptReplay=null;selected=null;
  archivePreview=null;archiveExportRows=[];showArchive();closeNotice();notificationGate?.setEnabled(false);$('notifyToggle').textContent=tr('本机通知：关闭');$('notifyQuiet').disabled=true;$('notifyStatus').textContent=tr('监控范围已切换，请按需重新开启通知。');
  $('projectFilter').value='all';$('taskStateFilter').value='all';
  for(const id of ['diagProject','diagTask','notifyProject','notifyTask'])$(id).value='all';

@@ -225,5 +225,12 @@ export default Object.freeze({
 "项目概览":"Projects",
 "仅依据已核实的会话当前工作区归组，不推断历史项目归属。":"Group only by verified current session workspaces; no inferred historical project attribution.",
 "项目归属说明":"About project grouping",
-"多个或缺少工作区绑定的会话进入未分组。任务状态是最近可核实的记录，进程在线不表示执行中。Token 为按当前工作区观察的部分用量，并非完整账单或订阅额度。":"Sessions with multiple or missing workspace bindings are ungrouped. Task status is the last verified record; an online process does not imply execution. Token figures are partial observed usage by current workspace, not a bill or subscription quota."
+"多个或缺少工作区绑定的会话进入未分组。任务状态是最近可核实的记录，进程在线不表示执行中。Token 为按当前工作区观察的部分用量，并非完整账单或订阅额度。":"Sessions with multiple or missing workspace bindings are ungrouped. Task status is the last verified record; an online process does not imply execution. Token figures are partial observed usage by current workspace, not a bill or subscription quota." ,
+"任务关系图":"Task relationships",
+"箭头只表示核对过的发送与接收关系；反向流动表示有新返回回执。点击关系查看回执链，不推断跨任务因果。":"Arrows show matched dispatch and acceptance only. Reverse motion means a newly recorded return. Select a relationship to view its receipt chain; no cross-task causality is inferred.",
+"暂无已核实的任务传递关系。":"No verified task transfers yet." ,
+"逐步回看":"Step-by-step replay",
+"回到完整回执链":"Show full receipt chain",
+"回执序号":"Receipt sequence",
+"仅回看已核实的回执快照，显示当前步骤前最多 80 条，不改变实时任务、通知或监控。":"Replay the verified receipt snapshot only, displaying up to 80 events through the selected step. Live tasks, notifications and monitoring are unchanged."
 });
