@@ -31,3 +31,20 @@ test('time windows use explicit observation reference, overlap without double co
  assert.equal(s.by_time_window[0].counts.cache_read,30);
  assert.equal(summarizeUsageSnapshot([rows[4]],['dsh'],false,{observedAtMs:now}).by_time_window[0].known_token_sum,null);
 });
+
+import {usageCoverage} from '../ui/usage-coverage.mjs';
+test('coverage distinguishes positive reported counts and unknown per deduplicated response and every grouping',()=>{
+ const r1={...row(1),input:100,output:50},r2={...row(2),input:200,output:null,cache_read:null},r3={...row(3),input:null,output:null,cache_read:null};
+ const s=summarizeUsageSnapshot([r1,r1,r2,r3],['dsh'],false,{observedAtMs:2000});
+ assert.equal(s.records,3);assert.equal(s.known_token_sum,350);assert.equal(s.completeness,'partial');assert.deepEqual(s.coverage.input_output,{both_reported:1,one_reported:1,neither_reported:1});
+ assert.deepEqual(s.coverage.fields.input,{reported:2,unreported:1});assert.deepEqual(s.coverage.fields.output,{reported:1,unreported:2});assert.deepEqual(s.coverage.fields.cache_write,{reported:0,unreported:3});assert.equal(s.counts.cache_write,null);
+ for(const g of [s.by_module[0],s.by_session[0],s.by_model[0],s.by_time_window[0],s.unattributed_task,s.unattributed_current_workspace])assert.deepEqual(usageCoverage(g),usageCoverage(s));
+ const missing=summarizeUsageSnapshot([r3],['dsh'],true);assert.equal(missing.known_token_sum,null);assert.equal(usageCoverage(missing).neither,1);assert.equal(missing.truncated,true);
+ const empty=summarizeUsageSnapshot([],['dsh'],false);assert.equal(empty.known_token_sum,null);assert.deepEqual(usageCoverage(empty).fields.map(f=>[f.reported,f.unreported]),Array(5).fill([0,0]));
+});
+test('old capture or inconsistent coverage never claims zero missing fields',()=>{
+ const s=summarizeUsageSnapshot([row(1)],['dsh'],false);
+ assert.equal(usageCoverage({records:1}),null);
+ for(const change of [a=>a.coverage.input_output.both_reported=2,a=>a.coverage.fields.input.reported=0,a=>{a.coverage.fields.input.reported=0;a.coverage.fields.input.unreported=1;},a=>a.coverage.scope='all_account_requests']){const n=structuredClone(s);change(n);assert.equal(usageCoverage(n),null);}
+ const f=new ModularSessionFeed(['codex','dsh']);f.apply(snap(1,[row(1)]));f.disconnect();assert.equal(f.usageSummary.state,'stale');assert.equal(usageCoverage(f.usageSummary).both,1);
+});

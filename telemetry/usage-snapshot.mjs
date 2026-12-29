@@ -7,10 +7,15 @@ const token=x=>typeof x==='string'&&opaque.test(x);
 const val=x=>x===null||Number.isSafeInteger(x)&&x>0&&x<=1e12;
 function valid(row,enabled){return row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).length===keys.length&&keys.every(k=>Object.hasOwn(row,k))&&enabled.has(row.harness)&&token(row.response_key)&&token(row.session_key)&&(row.model_key===null||token(row.model_key))&&Number.isSafeInteger(row.end_ms)&&row.end_ms>0&&metric.every(k=>val(row[k]));}
 const aggregate=rows=>{
- const counts={};for(const m of metric){const nums=rows.map(r=>r[m]).filter(v=>v!==null);const sum=nums.reduce((a,b)=>a+b,0);counts[m]=nums.length&&Number.isSafeInteger(sum)?sum:null;}
+ const counts={},fields={};for(const m of metric){const nums=rows.map(r=>r[m]).filter(v=>v!==null);const sum=nums.reduce((a,b)=>a+b,0);counts[m]=nums.length&&Number.isSafeInteger(sum)?sum:null;fields[m]={reported:nums.length,unreported:rows.length-nums.length};}
+ // Coverage describes only unique observed response rows, not all vendor
+ // requests or billing. These normalized inputs cannot distinguish absent
+ // from an actual zero, so both remain unreported rather than fabricated.
+ let both=0,one=0,neither=0;for(const r of rows){const n=(r.input!==null?1:0)+(r.output!==null?1:0);if(n===2)both++;else if(n===1)one++;else neither++;}
+ const coverage={scope:'observed_response_records',fields,input_output:{both_reported:both,one_reported:one,neither_reported:neither}};
  // This deliberately sums input+output only, not cache/reasoning breakdowns.
  const terms=rows.flatMap(r=>[r.input,r.output]).filter(v=>v!==null);const sum=terms.reduce((a,b)=>a+b,0);
- return {records:rows.length,known_token_sum:terms.length&&Number.isSafeInteger(sum)?sum:null,counts,completeness:'partial'};
+ return {records:rows.length,known_token_sum:terms.length&&Number.isSafeInteger(sum)?sum:null,counts,coverage,completeness:'partial'};
 };
 const bindingKeys=['harness','response_key','session_key','task_key','evidence'];
 const taskId=(h,s,t)=>h+':'+s+':'+t;
