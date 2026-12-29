@@ -46,6 +46,14 @@ Windows 便携包不捆绑 npm/npx/Corepack；工具安装提供官方指引，�
 
 ## 参与开发
 
+开发源码已加入欢迎页的离线演示入口。示例进程、任务回执和 Token 均为模拟数据，不启动 CLI、不访问真实图谱 API，也不保存模拟事件；尚未包含在 v0.6.0-preview 下载包中。
+
+<details><summary>查看开发版离线演示截图（模拟数据）</summary>
+
+![实际运行的工作台离线演示界面，数据为模拟示例](docs/images/offline-demo-preview.png)
+
+</details>
+
 在源码目录运行 `node scripts/verify-public.mjs` 可开启隔离环境中的基础验证。[源码构建](SOURCE-BUILD.md)包含固定上游版本及双平台原生验证命令。本次发行对应提交的[源码自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52563897303)与[全新打包自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52563897324)均通过。实际公开包也分别在 Windows 与 Ubuntu 24.04 WSLg 完成独立桌面测试；具体验收范围与限制见[验证记录](RELEASE-CANDIDATE.md)。
 
 [贡献指南](CONTRIBUTING.md) · [漏洞报告](SECURITY.md)

@@ -22,9 +22,9 @@ function checkTask(t,events){
  return {accepted,returned,outcome,last:prior,clockOrdered};
 }
 const compareRows=(a,b)=>a.priority-b.priority||b.last_ms-a.last_ms||a.task_key.localeCompare(b.task_key);
-export function receiptFlowView(snapshot,{now=Date.now(),paused=false,disconnected=false,replay=false}={}){
+export function receiptFlowView(snapshot,{now=Date.now(),paused=false,disconnected=false,replay=false,demo=false}={}){
  const empty={available:false,active:false,confirmed:0,unconfirmed:0,invalid:0,pairs:[],rows:[],attention:[]};
- if(!snapshot||snapshot.evidence!=='authenticated_local_orchestrator_report'||snapshot.retention!=='memory_only'||
+ if(!snapshot||snapshot.evidence!==(demo?'synthetic_demo':'authenticated_local_orchestrator_report')||snapshot.retention!=='memory_only'||
     !['enabled','paused'].includes(snapshot.state)||!Array.isArray(snapshot.tasks)||snapshot.tasks.length>128||
     !Array.isArray(snapshot.events)||snapshot.events.length>2000)return empty;
  const active=snapshot.state==='enabled'&&!paused&&!disconnected&&!replay;
