@@ -46,12 +46,8 @@ jobs:
           python3 -B tests/slim-package-fixture.py
           python3 -B scripts/build-slim-candidate.py "$full" "$slim" --platform linux-x64 --expected-manifest-sha256 "$(sha256sum "$full/SHA256SUMS.txt" | cut -d' ' -f1)"
           node tests/slim-package-smoke.mjs "$full" "$slim" linux-x64
-      - name: Verify separately downloadable DLC asset inventory (not uploaded)
-        run: |
-          node scripts/export-process-dlc-assets.mjs build/clean-linux/CLI-Graph-Linux-x64-v0.6.0-preview/core build/clean-linux/process-assets linux-x64
-          node scripts/export-native-session-assets.mjs build/clean-linux/CLI-Graph-Linux-x64-v0.6.0-preview/core build/clean-linux/session-assets linux-x64
-          (cd build/clean-linux/process-assets && sha256sum -c PROCESS-DLC-SHA256SUMS-linux-x64.txt)
-          (cd build/clean-linux/session-assets && sha256sum -c SESSION-DLC-SHA256SUMS-linux-x64.txt)
+      - name: Verify release asset inventory or reject unpinned export
+        run: node scripts/verify-dlc-release-assets.mjs build/clean-linux/CLI-Graph-Linux-x64-v0.6.0-preview/core build/clean-linux linux-x64
       - name: Print build provenance and archive digests
         run: cat build/clean-linux/BUILD-INFO.txt
       # No uploaded installation assets or release publication. Binary redistribution
@@ -121,13 +117,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/slim-package-smoke.mjs $full $slim win32-x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify separately downloadable DLC asset inventory (not uploaded)
+      - name: Verify release asset inventory or reject unpinned export
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'cli-graph-windows-candidate'
-          node scripts/export-process-dlc-assets.mjs (Join-Path $out 'desktop/core') (Join-Path $out 'process-assets') win32-x64
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/export-native-session-assets.mjs (Join-Path $out 'desktop/core') (Join-Path $out 'session-assets') win32-x64
+          node scripts/verify-dlc-release-assets.mjs (Join-Path $out 'desktop/core') $out win32-x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # The headless runner verifies package assembly, not a real desktop session.
       # No artifact uploads, publication, vendor credentials or model calls.
