@@ -48,14 +48,14 @@ export async function startGraphServer(provider,{port=0,receiptActors=null,onShu
       if(!consumerSetup)return reply(404,'Not found');
       if(req.headers.origin!==origin||!tokenMatches(req.headers['x-graph-token'],token))return reply(403,'Local access required');
       if(req.headers['transfer-encoding']||(req.headers['content-length']!==undefined&&req.headers['content-length']!=='0'))return reply(400,'No request body expected');
-      const m=req.url.match(/^\/api\/consumer\/(prepare|enable)\/(codex|dsh|kimi-code|minimax-code)$/),install=req.url.match(/^\/api\/consumer\/install\/([a-f0-9]{64})$/),verify=req.url.match(/^\/api\/consumer\/(verify|open)\/(codex|dsh|kimi-code|minimax-code)\/([0-9A-Za-z.-]{1,84})$/);
+      const m=req.url.match(/^\/api\/consumer\/(prepare|enable|download-dlc|remove-dlc)\/(codex|dsh|kimi-code|minimax-code)$/),install=req.url.match(/^\/api\/consumer\/install\/([a-f0-9]{64})$/),verify=req.url.match(/^\/api\/consumer\/(verify|open)\/(codex|dsh|kimi-code|minimax-code)\/([0-9A-Za-z.-]{1,84})$/);
       const run=async()=>{
        try{
         let result;
         if(req.url==='/api/consumer/start')result=consumerSetup.start();
         else if(req.url==='/api/consumer/guide/reopen'){result=consumerSetup.reopen();closeArchive();historyDays=null;archiveError=false;receipts?.reset();}
         else if(req.url.startsWith('/api/consumer/guide/')){const choice=req.url.slice('/api/consumer/guide/'.length);if(!/^(?:none|(?:codex|dsh|kimi-code|minimax-code)(?:,(?:codex|dsh|kimi-code|minimax-code)){0,3})$/.test(choice))return reply(400,'Invalid guide selection');result=consumerSetup.startGuided(choice==='none'?[]:choice.split(','));}
-        else if(m)result=m[1]==='prepare'?await consumerSetup.prepare(m[2]):consumerSetup.enable(m[2]);
+        else if(m)result=m[1]==='prepare'?await consumerSetup.prepare(m[2]):m[1]==='download-dlc'?await consumerSetup.downloadModule(m[2]):m[1]==='remove-dlc'?consumerSetup.removeModule(m[2]):consumerSetup.enable(m[2]);
         else if(install)result=consumerSetup.begin(install[1]);
         else if(verify)result=verify[1]==='verify'?consumerSetup.verify(verify[2],verify[3]):consumerSetup.openDirectory(verify[2],verify[3]);
         else return reply(404,'Not found');

@@ -9,6 +9,7 @@ import {readOnlyCliCatalog} from './cli-help.mjs';
 import {downloadPlan,officialMetadata} from './cli-download.mjs';
 import {installPreflight} from './cli-install.mjs';
 import {DeclarativeModuleStore} from './module-store.mjs';
+import {RemoteProcessDlc} from './remote-process-dlc.mjs';
 const registry='https://registry.npmjs.org',ids=new Set(['codex','dsh','kimi-code','minimax-code']);
 const now=()=>Date.now(),same=(a,b)=>process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b;
 function safeDir(p){const s=fs.lstatSync(p);if(!s.isDirectory()||s.isSymbolicLink()||!same(fs.realpathSync(p),p))throw Error('UNSAFE_LOCAL_RUNTIME');}
@@ -46,11 +47,11 @@ function installedRecords(root,id){
 }
 // The UI may only enable a fixed, hash-pinned declarative module. A missing
 // module distribution is never fetched from a URL supplied by a browser.
+function processStore(root){const options=process.platform==='win32'?{index:JSON.parse(fs.readFileSync(new URL('./release-index-windows-v1.json',import.meta.url),'utf8'))}:{};return new DeclarativeModuleStore(path.join(root,'data','modules'),options);}
 function moduleInfo(root,id){
  if(id==='codex')return {state:'builtin'};
  try{
-  const options=process.platform==='win32'?{index:JSON.parse(fs.readFileSync(new URL('./release-index-windows-v1.json',import.meta.url),'utf8'))}:{};
-  const store=new DeclarativeModuleStore(path.join(root,'data','modules'),options),entry=store.entry(id),state=store.status(id).state;
+  const store=processStore(root),entry=store.entry(id),state=store.status(id).state;
   if(state==='installed_disabled')return {state,store,entry};
   const parent=path.dirname(root),folder=path.join(parent,'process-dlc'),source=path.join(folder,entry.filename);
   if(state==='not_installed'){safeDir(parent);safeDir(folder);const bytes=safeRead(source);store.check(bytes,id);return {state:'bundled_available',store,entry,bytes};}
@@ -77,8 +78,8 @@ function makeWorker({root,id,version,integrity,mode,onMessage,onDone}){
  return worker;
 }
 export class ConsumerSetup{
- constructor(root,{fetchFn=fetch,clock=now,preflight=installPreflight,workerFactory=makeWorker,enableModule=null,onStart=null,configureScope=null,reopenScope=null,preferences=null,catalog=readOnlyCliCatalog}={}){
-  this.root=path.resolve(root);safeDir(this.root);this.officialOnly=fs.existsSync(path.join(this.root,'tools','node','CLI-GRAPH-NODE-ONLY.txt'));this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.configureScope=configureScope;this.reopenScope=reopenScope;this.preferences=preferences;this.preferenceState=preferences?'not_saved':'session_only';this.guided=null;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
+ constructor(root,{fetchFn=fetch,clock=now,preflight=installPreflight,workerFactory=makeWorker,enableModule=null,onStart=null,configureScope=null,reopenScope=null,preferences=null,canRemove=null,remoteFactory=null,catalog=readOnlyCliCatalog}={}){
+  this.root=path.resolve(root);safeDir(this.root);this.officialOnly=fs.existsSync(path.join(this.root,'tools','node','CLI-GRAPH-NODE-ONLY.txt'));this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.configureScope=configureScope;this.reopenScope=reopenScope;this.preferences=preferences;this.canRemove=canRemove;this.remoteFactory=remoteFactory||((store)=>new RemoteProcessDlc(store,{fetchFn:this.fetchFn}));this.preferenceState=preferences?'not_saved':'session_only';this.guided=null;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
  }
  restore(){if(!this.preferences||!this.configureScope)return;
   let selected;try{selected=this.preferences.read();}catch{this.preferenceState='unavailable';this.configureScope([]);return;}
@@ -111,8 +112,23 @@ export class ConsumerSetup{
   this.started=true;this.guided={selected:[...selected],enabled,unavailable};this.rememberSelection();this.cachedEntries=null;return this.snapshot();
  }
  snapshot(){
-  if(!this.cachedEntries||this.clock()-this.cacheAt>=3000){this.cachedEntries=this.catalog().clis.filter(e=>ids.has(e.id)).map(e=>({id:e.id,name:e.name,package:e.package,official_help:e.url,launcher_status:e.launcher_status,installed:installedRecords(this.root,e.id),module:moduleInfo(this.root,e.id).state}));this.cacheAt=this.clock();}
+  if(!this.cachedEntries||this.clock()-this.cacheAt>=3000){this.cachedEntries=this.catalog().clis.filter(e=>ids.has(e.id)).map(e=>({id:e.id,name:e.name,package:e.package,official_help:e.url,launcher_status:e.launcher_status,installed:installedRecords(this.root,e.id),module:moduleInfo(this.root,e.id).state,remote_dlc:this.remotePlan(e.id)}));this.cacheAt=this.clock();}
   return {enabled:true,installation_mode:this.officialOnly?'official_help_only':'isolated_install',started:this.started,guide_supported:typeof this.configureScope==='function',guide_reopen_supported:typeof this.reopenScope==='function',preference_state:this.preferenceState,guide:this.guided?structuredClone(this.guided):null,preparing:this.preparing,job:this.job?{...this.job.public,running:this.job.running}:null,entries:structuredClone(this.cachedEntries),last_error:this.lastError};
+ }
+ remotePlan(id){
+  if(id==='codex')return null;
+  try{const store=processStore(this.root);return this.remoteFactory(store).plan(id);}catch{return {id,available:false,state:'not_available_or_unsafe',reason:'unavailable'};}
+ }
+ async downloadModule(id){
+  checkId(id);if(id==='codex'||!this.started||this.preparing||this.job?.running)throw Error('SETUP_BUSY_OR_UNAVAILABLE');
+  const local=moduleInfo(this.root,id);if(local.state==='bundled_available')throw Error('DLC_LOCAL_BUNDLE_AVAILABLE');
+  this.preparing=true;this.cachedEntries=null;try{return await this.remoteFactory(processStore(this.root)).install(id);}catch(e){this.lastError=knownError(e);throw Error(this.lastError);}finally{this.preparing=false;this.cachedEntries=null;}
+ }
+ removeModule(id){
+  checkId(id);if(id==='codex'||!this.started||this.preparing||this.job?.running||!this.canRemove?.(id))throw Error('DLC_REMOVE_REQUIRES_PAUSED_DISABLED');
+  const store=processStore(this.root);if(store.status(id).state!=='installed_disabled')throw Error('DLC_REMOVE_NOT_VERIFIED');
+  const removed=store.uninstall(id);if(removed&&this.guided){this.guided.selected=this.guided.selected.filter(x=>x!==id);this.guided.enabled=this.guided.enabled.filter(x=>x!==id);this.guided.unavailable=this.guided.unavailable.filter(x=>x!==id);this.rememberSelection();}
+  this.cachedEntries=null;return {id,removed};
  }
  async prepare(id){
   checkId(id);if(!this.started||this.preparing||this.job?.running)throw Error('SETUP_BUSY_OR_NOT_STARTED');

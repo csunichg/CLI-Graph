@@ -502,7 +502,7 @@ function renderRecentActivity(){
 // views/permissions are untouched. Missing tools are not fabricated graph nodes.
 let consumerBusy=false,consumerKey='',consumerWelcomeShown=false,consumerLocalMessage='',consumerStarting=false,consumerGuidance=null,consumerGuidanceKey='';
 const consumerErrors={PACKAGE_INTEGRITY_MISMATCH:'文件校验不符，已停止安装；不会覆盖已有文件。',OFFICIAL_DOWNLOAD_FAILED:'官方安装包下载失败，请检查网络后重试。',PACKAGE_TOO_LARGE:'安装包超出安全容量上限，请使用官网安装。',ISOLATED_NPM_INSTALL_FAILED:'官方依赖解析失败，现有 CLI 不受影响，请检查网络或官方说明。',ISOLATED_NPM_CI_FAILED:'依赖安装未完成，未修改全局环境。',INSTALL_INVENTORY_CAPACITY:'安装体积或文件数超出当前安全上限，请使用官方安装方式。',NPM_DEPENDENCY_GATES_REQUIRED:'本地 npm 不支持必要的安全安装限制，请使用官方说明。',UNTRUSTED_NPM_LOCK_ENTRY:'依赖校验未通过，已停止安装。',SETUP_WORKER_FAILED:'安装后台任务异常结束，未确认成功。',INSTALLED_RUNTIME_MISMATCH:'本地安装记录与运行环境不匹配，请查看官方帮助。',VERSION_CHECK_REQUIRES_OFFICIAL_MANUAL_ENTRYPOINT:'此版本需要官方手动启动方式，自动版本检查不可用。',SETUP_UNAVAILABLE:'暂时无法连接官方安装服务，可打开官方帮助。',OFFICIAL_METADATA_UNAVAILABLE:'暂时无法获取官方版本，请检查网络。',OFFICIAL_METADATA_CHANGED:'官方版本内容发生变化，请重新检查。',CLI_DEPENDENCY_PREFLIGHT_FAILED:'当前运行环境不兼容，请查看官方安装说明。',INSUFFICIENT_OR_UNVERIFIED_DISK_SPACE:'磁盘空间不足或无法确认，请先留出至少 2 GB。',NPM11_RUNTIME_REQUIRED:'当前运行环境不支持一键安装，请使用官方安装方式。',PRE_RELEASE_REQUIRES_MANUAL_SELECTION:'目前没有稳定版可自动选择，请查看官方安装说明。',CLI_ALREADY_FOUND:'已检测到该工具的启动器，无需重复安装。',CLI_VERSION_ALREADY_INSTALLED:'此版本已存在，请使用已安装的工具。',OPTIONAL_MODULE_NOT_AVAILABLE:'当前包中没有这个可信观测模块，可先查看工具帮助。',SETUP_PLAN_EXPIRED_OR_INVALID:'安装确认已过期，请重新检查版本。',OPEN_DIRECTORY_FAILED:'未能打开文件夹，请在工具页查看说明。'};
-Object.assign(consumerErrors,{GUIDE_PAUSE_REQUIRED:'请先暂停监控，再重新选择工具。',GUIDE_REOPEN_UNAVAILABLE:'请等待当前操作完成后再重新选择工具。',UNSAFE_LOCAL_RUNTIME:'独立安装目录未通过安全检查。已有工具不受影响，请查看官方帮助。',SETUP_BUSY_OR_NOT_STARTED:'请先开始观察，或等待当前安装/检查结束。',SETUP_BUSY_OR_UNAVAILABLE:'当前操作暂不可用，其他工具仍可使用。',LOCAL_INSTALL_NOT_FOUND:'独立安装记录不存在或无法验证；请重新检查工具状态。',OPEN_DIRECTORY_UNSUPPORTED:'当前系统没有可用的文件夹打开方式，请使用官方帮助。'});
+Object.assign(consumerErrors,{REMOTE_DLC_UNAVAILABLE:'当前发行版没有可下载的可信观测组件。请使用完整离线包。',REMOTE_DLC_DOWNLOAD_UNAVAILABLE:'观测组件下载失败，请检查网络或使用离线包。',DLC_DIGEST_MISMATCH:'观测组件校验失败，未安装任何内容。',REMOTE_DLC_REDIRECT_REJECTED:'下载目标无法验证，已停止。',DLC_LOCAL_BUNDLE_AVAILABLE:'本地已有可信组件，请直接启用。',DLC_REMOVE_REQUIRES_PAUSED_DISABLED:'请暂停监控，并在重新选择工具时取消选中该组件。',DLC_REMOVE_NOT_VERIFIED:'组件文件未通过校验，未执行移除。',GUIDE_PAUSE_REQUIRED:'请先暂停监控，再重新选择工具。',GUIDE_REOPEN_UNAVAILABLE:'请等待当前操作完成后再重新选择工具。',UNSAFE_LOCAL_RUNTIME:'独立安装目录未通过安全检查。已有工具不受影响，请查看官方帮助。',SETUP_BUSY_OR_NOT_STARTED:'请先开始观察，或等待当前安装/检查结束。',SETUP_BUSY_OR_UNAVAILABLE:'当前操作暂不可用，其他工具仍可使用。',LOCAL_INSTALL_NOT_FOUND:'独立安装记录不存在或无法验证；请重新检查工具状态。',OPEN_DIRECTORY_UNSUPPORTED:'当前系统没有可用的文件夹打开方式，请使用官方帮助。'});
 const consumerError=code=>consumerErrors[code]||'操作没有完成。现有工具和系统配置未被修改，请查看官方安装帮助。';
 const recheckInstallErrors=new Set(['OFFICIAL_DOWNLOAD_FAILED','ISOLATED_NPM_INSTALL_FAILED','ISOLATED_NPM_CI_FAILED','SETUP_WORKER_FAILED','SETUP_UNAVAILABLE','OFFICIAL_METADATA_UNAVAILABLE','OFFICIAL_METADATA_CHANGED','CLI_DEPENDENCY_PREFLIGHT_FAILED','INSUFFICIENT_OR_UNVERIFIED_DISK_SPACE','SETUP_PLAN_EXPIRED_OR_INVALID']);
 function compatibilityAdvice(a){
@@ -538,6 +538,13 @@ async function consumerAction(action,id,version){
    if(!plan.compatible||!plan.key){consumerLocalMessage=compatibilityAdvice(plan.assessment);consumerGuidance={id,action:'install',recheck:true};return;}
    if(!confirm('安装 '+plan.package+' '+plan.version+(plan.release_channel==='prerelease'?'（官方预发行版）':'')+'？\n\n只从官方 npm 下载并安装到 CLI Graph 的独立目录，不修改系统 Node、PATH 或已有 CLI；如有可信本地观测模块，同时启用进程观察。不自动登录、启动或调用模型。')){consumerLocalMessage='已取消安装。没有进行下载。';return;}
    await consumerPost('install/'+plan.key);consumerLocalMessage='安装已开始，请等待完成。';
+  }else if(action==='download-dlc'){
+   const plan=current.consumer?.entries?.find(x=>x.id===id)?.remote_dlc;
+   if(!plan?.available||!confirm('从 CLI Graph 的官方发行页下载 '+(names[id]||id)+' 观测组件 '+plan.version+'？\n\n仅下载并校验 '+plan.size+' 字节的规则文件，不安装 CLI、不启用监控、不登录或调用模型。'))return;
+   consumerLocalMessage='正在下载并校验观测组件…';renderConsumer();await consumerPost('download-dlc/'+id);consumerLocalMessage='观测组件已安装，当前未启用。选择「启用观察」后才开始观察。';
+  }else if(action==='remove-dlc'){
+   if(!confirm('移除 '+(names[id]||id)+' 的本地观测组件？不会卸载 CLI、删除会话或改变其他工具。'))return;
+   await consumerPost('remove-dlc/'+id);consumerLocalMessage='已移除观测组件。';
   }else if(action==='enable'){
    if(!confirm('启用 '+(names[id]||id)+' 本地进程观察？只安装/启用已校验的轻量观测模块，不读取私有会话。'))return;
    await consumerPost('enable/'+id);consumerLocalMessage='已启用该工具的进程观察。';
@@ -581,7 +588,9 @@ function renderConsumer(){
   }
   if(installed){add('检查版本','verify',installed.version);add('打开文件夹','open',installed.version);if(!installed.launcher)info.append(elem('small','此安装没有自动启动入口，可查看官方帮助','muted'));}
   if(!enabled&&['builtin','bundled_available','installed_disabled'].includes(item.module))add('启用观察','enable');
-  if(!enabled&&item.module==='not_available_or_unsafe')info.append(elem('small','此版本未包含独立观测模块','muted'));
+  if(!enabled&&item.module!=='bundled_available'&&item.remote_dlc?.available)add('下载观测组件','download-dlc');
+  if(!enabled&&current.monitor_control?.paused&&item.module==='installed_disabled'&&id!=='codex')add('移除组件','remove-dlc');
+  if(!enabled&&item.module==='not_available_or_unsafe'&&!item.remote_dlc?.available)info.append(elem('small','此版本未包含独立观测模块','muted'));
   const url=officialCliLinks[id];if(url){const a=elem('a','官方帮助','consumer-help');a.href=url;a.target='_blank';a.rel='noopener noreferrer';info.append(a);}
   const auth=authHelp(id);if(auth)info.append(auth);detail.append(info);if(actions.children.length)card.append(actions);card.append(detail);holder.append(card);
  }
@@ -596,7 +605,7 @@ function openGuide(){
  holder.replaceChildren();for(const item of c.entries||[]){if(!Object.hasOwn(names,item.id))continue;
   const label=elem('label',undefined,'guide-choice'),input=document.createElement('input');input.type='checkbox';input.value=item.id;input.checked=!!c.guide?.selected?.includes(item.id);input.addEventListener('change',syncGuideButton);
   const copy=elem('span'),detected=item.launcher_status==='launcher_found_version_unverified'||item.installed?.length;
-  const observation=['builtin','bundled_available','installed_disabled'].includes(item.module)?'可接入':'观测组件尚不可用';
+  const observation=['builtin','bundled_available','installed_disabled'].includes(item.module)?'可接入':item.remote_dlc?.available?'可稍后下载观测组件':'观测组件尚不可用';
   copy.append(elem('strong',names[item.id]),elem('small',(detected?'已检测到启动入口':'未检测到 CLI')+' · '+observation));label.append(input,copy);holder.append(label);
  }
  const welcome=$('consumerWelcome');welcome.classList.add('guiding');welcome.setAttribute('aria-labelledby','consumerGuideTitle');$('consumerGuide').hidden=false;$('consumerWelcomeStatus').textContent='';syncGuideButton();holder.querySelector('input')?.focus({preventScroll:true});return true;
