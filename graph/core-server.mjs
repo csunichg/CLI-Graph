@@ -30,8 +30,8 @@ async function main(){
    const {IsolatedLinuxDistribution}=await import('../collector/isolated-linux-distribution.mjs');
    store=new NativeSessionStore(root);sessionFactory=ids=>new IsolatedLinuxDistribution({dlcs,codexEnabled,sessionDlcs:ids.filter(id=>id!=='codex'),sessionModules:ids});
   }catch{} // Process-only packages remain usable.
-  consumerMonitorMode=new ConsumerMonitorMode({root,provider,basicFactory:factory,sessionFactory,store,processEnabled:dlcs,codexEnabled,started:()=>consumerSetup?.started===true,blocked:()=>consumerSetup?.preparing||consumerSetup?.job?.running===true});
-  consumerSetup=new ConsumerSetup(root,{onStart:()=>{if(provider.paused)provider.resume();},enableModule:id=>consumerMonitorMode.processModuleAdded(id)});
+  consumerMonitorMode=new ConsumerMonitorMode({root,provider,basicFactory:factory,sessionFactory,store,processEnabled:dlcs,codexEnabled,onCodexSelection:on=>{codexEnabled=on;},started:()=>consumerSetup?.started===true,blocked:()=>consumerSetup?.preparing||consumerSetup?.job?.running===true});
+  consumerSetup=new ConsumerSetup(root,{configureScope:ids=>consumerMonitorMode.configureInitialScope(ids),onStart:()=>{if(provider.paused)provider.resume();},enableModule:id=>consumerMonitorMode.processModuleAdded(id)});
  }
  let app,stopping=false;const stop=async()=>{if(stopping)return;stopping=true;if(trayControl){process.stdin.pause();process.stdin.destroy();}await app.stop();process.exitCode=0;};app=await startGraphServer(provider,{port,historyDays,consumerSetup,consumerMonitorMode,receiptActors:receipts?['local-controller',...(codexEnabled?['codex']:[]),...new Set(dlcs)]:null,onShutdown:trayControl?stop:null});console.log('GRAPH_READY '+app.url);if(receipts)console.log('GRAPH_RECEIPT_CAPABILITY '+app.receiptToken);
  if(open){try{const p=spawn('xdg-open',[app.url],{detached:true,stdio:'ignore'});p.on('error',()=>console.error('OPEN_BROWSER_MANUALLY'));p.unref();}catch{console.error('OPEN_BROWSER_MANUALLY');}}

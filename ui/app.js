@@ -546,7 +546,7 @@ async function consumerAction(action,id,version){
 function renderConsumer(){
  const c=current?.consumer,box=$('consumerTools'),welcome=$('consumerWelcome');
  if(!c?.enabled){box.hidden=true;document.body.classList.remove('consumer-welcome-open');if(welcome.open)welcome.close();return;}
- box.hidden=false;document.body.classList.toggle('consumer-welcome-open',!c.started||consumerStarting);
+ box.hidden=false;$('consumerSkip').hidden=!c.guide_supported;document.body.classList.toggle('consumer-welcome-open',!c.started||consumerStarting);
  if(!c.started&&!consumerWelcomeShown){consumerWelcomeShown=true;welcome.showModal();}
  if(c.started&&welcome.open&&!consumerStarting)welcome.close();
  const job=c.job,jobBusy=!!job&&job.running===true,busy=consumerBusy||c.preparing||jobBusy;const absent=(c.entries||[]).filter(e=>e.launcher_status!=='launcher_found_version_unverified'&&!e.installed?.length).length;$('consumerToolsToggle').textContent='＋ 接入工具'+(absent?' · '+absent:'');
@@ -572,25 +572,44 @@ function renderConsumer(){
    else add('安装 CLI','install',null,true);
   }
   if(installed){add('检查版本','verify',installed.version);add('打开文件夹','open',installed.version);if(!installed.launcher)info.append(elem('small','此安装没有自动启动入口，可查看官方帮助','muted'));}
-  if(!enabled&&['bundled_available','installed_disabled'].includes(item.module))add('启用观察','enable');
+  if(!enabled&&['builtin','bundled_available','installed_disabled'].includes(item.module))add('启用观察','enable');
   if(!enabled&&item.module==='not_available_or_unsafe')info.append(elem('small','此版本未包含独立观测模块','muted'));
   const url=officialCliLinks[id];if(url){const a=elem('a','官方帮助','consumer-help');a.href=url;a.target='_blank';a.rel='noopener noreferrer';info.append(a);}
   detail.append(info);if(actions.children.length)card.append(actions);card.append(detail);holder.append(card);
  }
 }
 $('consumerWelcome').addEventListener('cancel',e=>e.preventDefault());
-$('consumerStart').addEventListener('click',async()=>{
- const b=$('consumerStart'),welcome=$('consumerWelcome'),animation=$('consumerLaunchAnimation');if(consumerStarting)return;
- consumerStarting=true;b.disabled=true;$('consumerWelcomeStatus').textContent='正在检查本机工具…';
+function guideChoices(){return [...$('consumerGuideChoices').querySelectorAll('input:checked')].map(input=>input.value);}
+function syncGuideButton(){const n=guideChoices().length;const b=$('consumerGuideStart');b.replaceChildren(document.createTextNode(n?'开始观察 '+n+' 个工具':'进入工作台'),elem('span','→'));}
+function openGuide(){
+ const c=current?.consumer,holder=$('consumerGuideChoices');if(!c?.guide_supported)return false;
+ holder.replaceChildren();for(const item of c.entries||[]){if(!Object.hasOwn(names,item.id))continue;
+  const label=elem('label',undefined,'guide-choice'),input=document.createElement('input');input.type='checkbox';input.value=item.id;input.checked=false;input.addEventListener('change',syncGuideButton);
+  const copy=elem('span'),detected=item.launcher_status==='launcher_found_version_unverified'||item.installed?.length;
+  const observation=['builtin','bundled_available','installed_disabled'].includes(item.module)?'可接入':'观测组件尚不可用';
+  copy.append(elem('strong',names[item.id]),elem('small',(detected?'已检测到启动入口':'未检测到 CLI')+' · '+observation));label.append(input,copy);holder.append(label);
+ }
+ const welcome=$('consumerWelcome');welcome.classList.add('guiding');welcome.setAttribute('aria-labelledby','consumerGuideTitle');$('consumerGuide').hidden=false;$('consumerWelcomeStatus').textContent='';syncGuideButton();holder.querySelector('input')?.focus({preventScroll:true});return true;
+}
+function closeGuide(){const welcome=$('consumerWelcome');welcome.classList.remove('guiding');welcome.setAttribute('aria-labelledby','consumerWelcomeTitle');$('consumerGuide').hidden=true;$('consumerWelcomeStatus').textContent='';$('consumerStart').focus({preventScroll:true});}
+async function enterWorkbench(route){
+ const welcome=$('consumerWelcome'),animation=$('consumerLaunchAnimation');if(consumerStarting)return;
+ consumerStarting=true;const buttons=['consumerStart','consumerSkip','consumerGuideStart','consumerGuideBack','consumerGuideSkip'].map($);buttons.forEach(b=>b.disabled=true);$('consumerWelcomeStatus').textContent='正在准备工作台…';
  try{
-  const setup=await consumerPost('start');if(current)current.consumer=setup;
+  const setup=await consumerPost(route);if(current)current.consumer=setup;
+  if(setup.guide?.unavailable?.length){consumerLocalMessage='部分观测组件暂不可用：'+setup.guide.unavailable.map(id=>names[id]||id).join('、')+'。可稍后从接入工具中设置。';}
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&welcome.open){
-   animation.hidden=false;welcome.classList.add('launching');
-   await new Promise(resolve=>setTimeout(resolve,1400));
+   animation.hidden=false;welcome.classList.add('launching');await new Promise(resolve=>setTimeout(resolve,1400));
   }
-  consumerStarting=false;animation.hidden=true;welcome.classList.remove('launching');if(welcome.open)welcome.close();consumerKey='';renderConsumer();$('workbenchMain').focus({preventScroll:true});
- }catch(e){consumerStarting=false;animation.hidden=true;welcome.classList.remove('launching');$('consumerWelcomeStatus').textContent=consumerError(e.message);b.disabled=false;renderConsumer();}
-});
+  consumerStarting=false;animation.hidden=true;welcome.classList.remove('launching','guiding');welcome.setAttribute('aria-labelledby','consumerWelcomeTitle');$('consumerGuide').hidden=true;if(welcome.open)welcome.close();consumerKey='';renderConsumer();$('workbenchMain').focus({preventScroll:true});
+ }catch(e){consumerStarting=false;animation.hidden=true;welcome.classList.remove('launching');$('consumerWelcomeStatus').textContent=consumerError(e.message);renderConsumer();}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
+$('consumerStart').addEventListener('click',()=>{if(!openGuide())void enterWorkbench('start');});
+$('consumerSkip').addEventListener('click',()=>enterWorkbench('guide/none'));
+$('consumerGuideBack').addEventListener('click',closeGuide);
+$('consumerGuideSkip').addEventListener('click',()=>enterWorkbench('guide/none'));
+$('consumerGuideStart').addEventListener('click',()=>{const ids=guideChoices();void enterWorkbench('guide/'+(ids.length?ids.join(','):'none'));});
 $('consumerToolsToggle').addEventListener('click',()=>{const cards=$('consumerToolCards'),b=$('consumerToolsToggle');cards.hidden=!cards.hidden;b.setAttribute('aria-expanded',String(!cards.hidden));});
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||$('consumerWelcome').open||$('page-overview').hidden)return;

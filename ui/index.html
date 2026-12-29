@@ -15,6 +15,15 @@
  <p class="eyebrow">CLI GRAPH / 欢迎使用</p><h1 id="consumerWelcomeTitle">让我们开始吧。</h1>
  <p class="welcome-subtitle">在一个工作台上，只读查看本机的 AI 工具和活动。</p>
  <button id="consumerStart" type="button" class="consumer-primary" autofocus>开始使用 <span aria-hidden="true">→</span></button>
+ <button id="consumerSkip" type="button" class="welcome-link" hidden>暂时跳过，进入工作台</button>
+ <section id="consumerGuide" class="welcome-guide" hidden aria-labelledby="consumerGuideTitle">
+  <h2 id="consumerGuideTitle">接入你的 AI 工具</h2>
+  <p class="welcome-subtitle">选择需要观察的工具。没有安装的 CLI 也可以稍后添加。</p>
+  <div id="consumerGuideChoices" class="guide-choices" role="group" aria-label="选择工具"></div>
+  <p class="guide-note">只开启所选工具的进程观察。不启动 CLI、不读取会话、不登录或调用模型。</p>
+  <button id="consumerGuideStart" class="consumer-primary" type="button">进入工作台 <span aria-hidden="true">→</span></button>
+  <div class="guide-actions"><button id="consumerGuideBack" type="button" class="welcome-link">返回</button><button id="consumerGuideSkip" type="button" class="welcome-link">跳过，稍后设置</button></div>
+ </section>
  <p id="consumerWelcomeStatus" class="welcome-status" role="status"></p>
  <div id="consumerLaunchAnimation" class="consumer-launch-animation" hidden role="status" aria-label="正在进入工作台"><svg class="launch-logo" width="124" height="124" viewBox="0 0 64 64" aria-hidden="true"><path class="mark-link mark-link-one" d="M12 14L39 32" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path class="mark-link mark-link-two" d="M39 32L12 50" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle class="mark-node mark-node-one" cx="12" cy="14" r="8" fill="currentColor"/><circle class="mark-node mark-node-two" cx="39" cy="32" r="8.5" fill="currentColor"/><circle class="mark-node mark-node-three" cx="12" cy="50" r="8" fill="currentColor"/><path class="mark-cursor" d="M39 50H56" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg><strong>CLI Graph</strong></div>
  <details id="consumerWelcomeDetails" class="welcome-details">
