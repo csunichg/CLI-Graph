@@ -6,7 +6,7 @@ const identity = (pid,start) => integer(pid)&&integer(start) ? {pid,start_time_u
 export class ModularSnapshotAdapter {
   constructor({host_id,boot_id,evidence_class='real_os_snapshot',enabledModules=['codex'],source='cli-graph-linux-modular'}) {
     if(!token(host_id)||!token(boot_id)||!['real_os_snapshot','synthetic'].includes(evidence_class)) throw new Error('INVALID_REPLAY_CONTEXT');
-    if(!Array.isArray(enabledModules)||!enabledModules.includes('codex')||new Set(enabledModules).size!==enabledModules.length||enabledModules.some(h=>!allowed.has(h)))throw new Error('INVALID_MODULES');
+    if(!Array.isArray(enabledModules)||enabledModules.length===0||new Set(enabledModules).size!==enabledModules.length||enabledModules.some(h=>!allowed.has(h)))throw new Error('INVALID_MODULES');
     this.modules=[...enabledModules].sort();this.harnesses=new Set(this.modules);if(!['cli-graph-linux-modular','cli-graph-windows-modular'].includes(source))throw Error('UNSUPPORTED_PROBE_SOURCE');this.source=source;this.context={host_id,boot_id,evidence_class};
     this.instance=null; this.retired=new Set(); this.lastSource=0; this.sequence=0; this.lastTime=0;
   }

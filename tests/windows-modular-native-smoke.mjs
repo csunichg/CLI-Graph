@@ -9,8 +9,8 @@ assert.ok(fs.existsSync(dll),'build Windows modular probe first');
 const children=[];
 function launch(exe,args){const p=spawn(exe,args,{stdio:'ignore',windowsHide:true});children.push(p);return p;}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function watch(dlcs,seconds,onRow){
- const plan=nativeProcessPlan({dlcs,platform:'win32'}),a=new ModularSnapshotAdapter({source:'cli-graph-windows-modular',enabledModules:plan.enabled,host_id:'controlled-fixture-host',boot_id:'controlled-fixture-boot'});
+async function watch(dlcs,seconds,onRow,codexEnabled=true){
+ const plan=nativeProcessPlan({dlcs,codexEnabled,platform:'win32'}),a=new ModularSnapshotAdapter({source:'cli-graph-windows-modular',enabledModules:plan.enabled,host_id:'controlled-fixture-host',boot_id:'controlled-fixture-boot'});
  const proc=spawn(exe,[dll,'--watch',String(seconds),...plan.arguments],{stdio:['ignore','pipe','ignore'],windowsHide:true});children.push(proc);
  const lines=readline.createInterface({input:proc.stdout,crlfDelay:Infinity});let n=0;
  const exit=new Promise((resolve,reject)=>{proc.once('error',reject);proc.once('close',resolve);});
@@ -27,9 +27,10 @@ try{
  const c=launch(codex,['-e','setTimeout(()=>{},30000)']),d=launch(process.execPath,[dsh]),dd=launch(desktop,['--expose-internals',packaged]),lookalike=launch(desktop,[packaged]);await sleep(700);
  assert.ok([c,d,dd,lookalike].every(p=>p.pid&&p.exitCode===null));
  await watch([],2,raw=>{assert.ok(raw.rows.some(r=>r.pid===c.pid&&r.harness==='codex'));assert.ok(!raw.rows.some(r=>[d.pid,dd.pid,lookalike.pid].includes(r.pid)&&r.harness==='dsh'));});
+ await watch(['dsh'],2,raw=>{assert.deepEqual(raw.enabled_modules,['dsh']);assert.ok(raw.rows.some(r=>r.pid===d.pid&&r.harness==='dsh'));assert.ok(raw.rows.some(r=>r.pid===dd.pid&&r.harness==='dsh'));assert.ok(!raw.rows.some(r=>r.role==='target'&&r.harness==='codex'));},false);
  let exited=false;
  await watch(['dsh'],5,(raw,i)=>{if(i===1){assert.ok(raw.rows.some(r=>r.pid===c.pid&&r.harness==='codex'));assert.ok(raw.rows.some(r=>r.pid===d.pid&&r.harness==='dsh'));assert.ok(raw.rows.some(r=>r.pid===dd.pid&&r.harness==='dsh'));assert.ok(!raw.rows.some(r=>r.pid===lookalike.pid&&r.harness==='dsh'));d.kill();}
  if(raw.exit_evidence.some(e=>e.pid===d.pid&&e.harness==='dsh'))exited=true;});
  assert.equal(exited,true);
- console.log(JSON.stringify({verified:'controlled_windows_process_only',core_exclusion:true,enabled_dsh:true,dsh_desktop_selector:true,dsh_desktop_lookalike_excluded:true,two_listing_exit:true,model_calls:0}));
+ console.log(JSON.stringify({verified:'controlled_windows_process_only',core_exclusion:true,enabled_dsh:true,non_codex_independent:true,dsh_desktop_selector:true,dsh_desktop_lookalike_excluded:true,two_listing_exit:true,model_calls:0}));
 }finally{for(const p of children)if(p.exitCode===null&&!p.killed)p.kill();await sleep(300);fs.rmSync(tmp,{recursive:true,force:true});}

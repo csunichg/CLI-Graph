@@ -30,7 +30,7 @@ internal sealed record Plan(int Count,string[] Modules,Rule[] Rules,bool DshDesk
             }
             else throw new ArgumentException();
         }
-        if(!modules.Contains("codex")||modules.Any(m=>!rules.Any(r=>r.Module==m))||rules.Any(r=>!modules.Contains(r.Module))||(dshDesktopWrapper&&!modules.Contains("dsh")))throw new ArgumentException();
+        if(modules.Count==0||modules.Any(m=>!rules.Any(r=>r.Module==m))||rules.Any(r=>!modules.Contains(r.Module))||(dshDesktopWrapper&&!modules.Contains("dsh")))throw new ArgumentException();
         return new Plan(count,modules.ToArray(),rules.ToArray(),dshDesktopWrapper);
     }
 }

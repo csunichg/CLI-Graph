@@ -53,9 +53,9 @@ export function modulePlan({profile='core',platform=process.platform+'-'+process
  const byId=new Map();
  for(const raw of installed){const m=validateManifest(raw);if(m.id==='codex'||byId.has(m.id)||!CATALOG.some(c=>c.kind==='dlc'&&c.id===m.id))throw Error('MODULE_ID_NOT_ALLOWED');byId.set(m.id,m);}
  const known=new Set(CATALOG.map(c=>c.id));
- if([...enabled,...disabled].some(x=>typeof x!=='string'||!known.has(x)||x==='codex')||enabled.some(x=>disabled.includes(x)))throw Error('INVALID_MODULE_SELECTION');
+ if([...enabled,...disabled].some(x=>typeof x!=='string'||!known.has(x))||new Set(enabled).size!==enabled.length||new Set(disabled).size!==disabled.length||enabled.some(x=>disabled.includes(x)))throw Error('INVALID_MODULE_SELECTION');
  return CATALOG.map(c=>{
-  if(c.kind==='builtin')return {...c,installed:true,enabled:true,status:'builtin'};
+  if(c.kind==='builtin'){const on=!disabled.includes(c.id);return {...c,installed:true,enabled:on,status:on?'builtin':'disabled'};}
   const m=byId.get(c.id);
   if(!m)return {...c,installed:false,enabled:false,status:'not_installed'};
   if(!compatible(m,platform))return {...c,installed:true,enabled:false,status:'incompatible'};

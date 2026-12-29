@@ -370,7 +370,7 @@ function renderCliHelp(){
  for(const c of data.clis.filter(x=>Object.hasOwn(officialCliLinks,x.id))){
   const card=elem('div',undefined,'cli-help-card'),name=names[c.id]||c.id,title=elem('strong',name+' CLI'),status=elem('span',c.launcher_status==='launcher_found_version_unverified'?'找到启动器，版本未核实':'未在 PATH 中找到启动器','muted');
   card.append(title,status);const mod=moduleStatus.get(c.id);
-  if(mod)card.append(elem('small',mod.kind==='builtin'?'内置功能模块':({enabled_installed:'DLC 已安装并启用',installed_disabled:'DLC 已安装 · 未启用',not_installed:'可选 DLC · 未安装',incompatible_platform:'DLC 此平台暂不兼容',corrupt_or_unsafe:'DLC 文件损坏或不安全',enabled_development:'开发模式已启用',not_enabled:'可选 DLC · 当前未启用'}[mod.status]||'可选 DLC · 状态未知')));
+  if(mod)card.append(elem('small',mod.kind==='builtin'?(mod.enabled?'内置功能模块':'内置功能模块 · 未启用'):({enabled_installed:'DLC 已安装并启用',installed_disabled:'DLC 已安装 · 未启用',not_installed:'可选 DLC · 未安装',incompatible_platform:'DLC 此平台暂不兼容',corrupt_or_unsafe:'DLC 文件损坏或不安全',enabled_development:'开发模式已启用',not_enabled:'可选 DLC · 当前未启用'}[mod.status]||'可选 DLC · 状态未知')));
   if(mod?.session_module_status){const statusText={enabled_verified:'会话采集：已核验并启用',not_requested:'会话采集：未启用（需单独选择）',not_installed:'会话采集：尚未安装独立模块',corrupt_or_unsafe:'会话采集：模块校验失败，未执行',incompatible_platform:'会话采集：本平台不兼容',starting:'会话采集：正在检查'};card.append(elem('small',statusText[mod.session_module_status]||'会话采集：状态未知'));}
   const link=elem('a','官方获取与安装说明','button-link');link.href=officialCliLinks[c.id];link.target='_blank';link.rel='noopener noreferrer';card.append(link);
   const advanced=elem('details',undefined,'disclosure cli-advanced');advanced.dataset.cli=c.id;advanced.open=expanded.has(c.id);advanced.append(elem('summary','手动安装与版本检查'));const help=typeof c.note==='string'?c.note:'';if(help)advanced.append(elem('p',help,'caption'));
@@ -554,12 +554,12 @@ function renderConsumer(){
  const status=consumerLocalMessage||(!c.started?'开始使用后可选择工具。':'');
  $('consumerSetupStatus').textContent=status+(job?' '+(names[job.id]||job.id)+' '+job.version+' · '+(consumerState[job.state]||'状态未知')+(job.error?'。'+consumerError(job.error):'')+(job.observation_note?'。CLI 安装记录已保存；观测模块需另行启用。':''):'');
  renderInstallGuidance(c,job,busy);
- const key=JSON.stringify([c.entries,current.module_catalog,busy,c.started,c.installation_mode,job?.id,job?.state]);
+ const key=JSON.stringify([c.entries,current.module_catalog,current.monitor_mode?.choices,busy,c.started,c.installation_mode,job?.id,job?.state]);
  if(key===consumerKey)return;consumerKey=key;
  const holder=$('consumerToolCards'),expanded=new Set([...holder.querySelectorAll('.consumer-tool-detail[open]')].map(n=>n.dataset.cli));holder.replaceChildren();
  for(const item of c.entries||[]){
   const id=item.id;if(!Object.hasOwn(names,id))continue;
-  const enabled=id==='codex'||(current.module_catalog||[]).some(m=>m.id===id&&m.enabled===true),found=item.launcher_status==='launcher_found_version_unverified',installed=item.installed?.[0];
+  const enabled=current.module_catalog?.find(m=>m.id===id)?.enabled??current.monitor_mode?.choices?.find(m=>m.id===id)?.process_enabled??(id==='codex'),found=item.launcher_status==='launcher_found_version_unverified',installed=item.installed?.[0];
   const card=elem('div',undefined,'consumer-tool-card'+(found||installed?' available':' missing'));
   const main=elem('div',undefined,'consumer-tool-main'),title=elem('div',undefined,'consumer-tool-title');title.append(elem('i',undefined,'tool-indicator '+id),elem('strong',names[id]));main.append(title);
   const short=elem('span',found?'已检测 · 未核实版本':installed?'本地安装':'未检测','consumer-tool-state');main.append(short);if((found||installed)&&!enabled&&item.module==='not_available_or_unsafe')short.textContent+=' · 观察不可用';card.append(main);
@@ -600,7 +600,7 @@ document.addEventListener('keydown',e=>{
 });
 $('inspectorDetails').addEventListener('toggle',()=>{if(!$('inspectorDetails').open&&selected){selected=null;renderGraph();renderDetail();$('graphScroll').focus({preventScroll:true});}});
 let monitorDisconnected=false,monitorScopeBusy=false,monitorScopeKey='',monitorScopeEpoch=0,monitorScopeRevision=null;
-const scopeStateLabels={available:'会话组件已验证',not_packaged:'当前包不含会话组件',not_installed:'会话组件未安装',incompatible_platform:'当前平台不支持该组件',corrupt_or_unsafe:'组件校验失败，未执行'};
+const scopeStateLabels={disabled:'组件未启用',available:'会话组件已验证',not_packaged:'当前包不含会话组件',not_installed:'会话组件未安装',incompatible_platform:'当前平台不支持该组件',corrupt_or_unsafe:'组件校验失败，未执行'};
 const scopeErrors={MONITOR_NOT_READY:'请先开始使用，等待其他安装操作结束。',SESSION_SELECTION_UNAVAILABLE:'所选组件尚未启用或校验未通过，请检查列表。',SESSION_CONSENT_REQUIRED:'请先选择工具并同意本地会话读取。',SESSION_COMPANION_UNAVAILABLE:'没有可验证的本地会话包。请检查发行包是否完整。',SESSION_COMPANION_VERIFICATION_FAILED:'本地会话组件校验或安装失败；没有启动组件。',MONITOR_SCOPE_STOP_FAILED:'未能确认旧采集器已停止。请重新启动本程序；未启用新范围。',MONITOR_SCOPE_UNAVAILABLE:'范围切换未完成，请重新检查组件。',MONITOR_SCOPE_START_FAILED:'新采集器启动失败，已回到暂停的基础监控。可恢复监控重试。'};
 const scopeError=code=>scopeErrors[code]||consumerErrors[code]||'操作未完成，请检查连接或诊断日志。';
 function clearScopeMemory(){

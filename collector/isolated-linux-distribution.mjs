@@ -10,12 +10,12 @@ import {PartitionedSessionFeed} from './partitioned-session-feed.mjs';
 import {NativeSessionStore} from '../modules/native-session-store.mjs';
 import {DiagnosticLog} from '../telemetry/diagnostic-log.mjs';
 export class IsolatedLinuxDistribution{
- constructor({dlcs=[],sessionDlcs=[],sessionModules=null,projectSalt=null,cycleSeconds=120}={}){
+ constructor({dlcs=[],codexEnabled=true,sessionDlcs=[],sessionModules=null,projectSalt=null,cycleSeconds=120}={}){
   if(process.platform!=='linux'||process.arch!=='x64')throw Error('LINUX_X64_PREVIEW_ONLY');
   if(!Array.isArray(sessionDlcs)||new Set(sessionDlcs).size!==sessionDlcs.length||sessionDlcs.length>3||sessionDlcs.some(h=>!['dsh','kimi-code','minimax-code'].includes(h)||!dlcs.includes(h))||!Number.isInteger(cycleSeconds)||cycleSeconds<3||cycleSeconds>120)throw Error('INVALID_NATIVE_SESSION_SELECTION');
   if(projectSalt!==null&&(typeof projectSalt!=='string'||!/^[a-f0-9]{64}$/.test(projectSalt)))throw Error('INVALID_PROJECT_SALT');
-  this.process=new ModularLinuxLive({dlcs,installedOnly:true,cycleSeconds});
-  this.store=new NativeSessionStore(root);this.log=new DiagnosticLog();if(sessionModules!==null&&!Array.isArray(sessionModules))throw Error('INVALID_NATIVE_SESSION_SELECTION');this.selected=sessionModules===null?['codex',...sessionDlcs]:[...sessionModules];if(!this.selected.length||new Set(this.selected).size!==this.selected.length||this.selected.some(h=>!['codex',...sessionDlcs].includes(h)))throw Error('INVALID_NATIVE_SESSION_SELECTION');this.statuses=new Map();this.running=false;
+  this.process=new ModularLinuxLive({dlcs,codexEnabled,installedOnly:true,cycleSeconds});
+  this.store=new NativeSessionStore(root);this.log=new DiagnosticLog();if(sessionModules!==null&&!Array.isArray(sessionModules))throw Error('INVALID_NATIVE_SESSION_SELECTION');const available=[...(codexEnabled?['codex']:[]),...sessionDlcs];this.selected=sessionModules===null?[...available]:[...sessionModules];if(!this.selected.length||new Set(this.selected).size!==this.selected.length||this.selected.some(h=>!available.includes(h)))throw Error('INVALID_NATIVE_SESSION_SELECTION');this.statuses=new Map();this.running=false;
   const split=this.selected.length>1,identity=projectSalt?'device_local':'service_run';
   this.sessions=split?new PartitionedSessionFeed(this.selected,this.selected.map(id=>({id,modules:[id]})),{projectIdentityScope:identity}):new ModularSessionFeed(this.selected,{projectIdentityScope:identity,standaloneDlc:this.selected[0]!=='codex'});
   const publicEnv=Object.fromEntries(Object.entries(process.env).filter(([k])=>['PATH','HOME','USER','LOGNAME','LANG','LC_ALL','TZ'].includes(k)));
