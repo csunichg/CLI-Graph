@@ -640,7 +640,7 @@ document.addEventListener('keydown',e=>{
 $('inspectorDetails').addEventListener('toggle',()=>{if(!$('inspectorDetails').open&&selected){selected=null;renderGraph();renderDetail();$('graphScroll').focus({preventScroll:true});}});
 let monitorDisconnected=false,monitorScopeBusy=false,monitorScopeKey='',monitorScopeEpoch=0,monitorScopeRevision=null;
 const scopeStateLabels={disabled:'组件未启用',available:'会话组件已验证',not_packaged:'当前包不含会话组件',not_installed:'会话组件未安装',incompatible_platform:'当前平台不支持该组件',corrupt_or_unsafe:'组件校验失败，未执行'};
-const scopeErrors={MONITOR_NOT_READY:'请先开始使用，等待其他安装操作结束。',SESSION_SELECTION_UNAVAILABLE:'所选组件尚未启用或校验未通过，请检查列表。',SESSION_CONSENT_REQUIRED:'请先选择工具并同意本地会话读取。',SESSION_COMPANION_UNAVAILABLE:'没有可验证的本地会话包。请检查发行包是否完整。',SESSION_COMPANION_VERIFICATION_FAILED:'本地会话组件校验或安装失败；没有启动组件。',MONITOR_SCOPE_STOP_FAILED:'未能确认旧采集器已停止。请重新启动本程序；未启用新范围。',MONITOR_SCOPE_UNAVAILABLE:'范围切换未完成，请重新检查组件。',MONITOR_SCOPE_START_FAILED:'新采集器启动失败，已回到暂停的基础监控。可恢复监控重试。'};
+const scopeErrors={REMOTE_SESSION_UNAVAILABLE:'当前发行版没有可下载的已验证会话组件。可使用完整离线包。',SESSION_REMOVE_REQUIRES_PAUSED_DISABLED:'先切换为基础监控并暂停，再移除会话组件。',MONITOR_NOT_READY:'请先开始使用，等待其他安装操作结束。',SESSION_SELECTION_UNAVAILABLE:'所选组件尚未启用或校验未通过，请检查列表。',SESSION_CONSENT_REQUIRED:'请先选择工具并同意本地会话读取。',SESSION_COMPANION_UNAVAILABLE:'没有可验证的本地会话包。请检查发行包是否完整。',SESSION_COMPANION_VERIFICATION_FAILED:'本地会话组件校验或安装失败；没有启动组件。',MONITOR_SCOPE_STOP_FAILED:'未能确认旧采集器已停止。请重新启动本程序；未启用新范围。',MONITOR_SCOPE_UNAVAILABLE:'范围切换未完成，请重新检查组件。',MONITOR_SCOPE_START_FAILED:'新采集器启动失败，已回到暂停的基础监控。可恢复监控重试。'};
 const scopeError=code=>scopeErrors[code]||consumerErrors[code]||'操作未完成，请检查连接或诊断日志。';
 function clearScopeMemory(){
  frozenTasks=null;selectedTask=null;selectedReceipt=null;selected=null;
@@ -651,7 +651,7 @@ function clearScopeMemory(){
 }
 function selectedScopeIds(){return [...document.querySelectorAll('#monitorModeChoices input:checked:not(:disabled)')].map(x=>x.value);}
 function updateScopeButtons(){
- const m=current?.monitor_mode,blocked=monitorDisconnected||monitorScopeBusy||monitorBusy||archiveBusy||consumerBusy||current?.consumer?.preparing||current?.consumer?.job?.running||current?.consumer?.started!==true;
+ const m=current?.monitor_mode,blocked=monitorDisconnected||monitorScopeBusy||m?.downloading||monitorBusy||archiveBusy||consumerBusy||current?.consumer?.preparing||current?.consumer?.job?.running||current?.consumer?.started!==true;
  $('monitorModeBasic').disabled=monitorDisconnected||monitorScopeBusy||monitorBusy||current?.consumer?.started!==true||m?.mode!=='detailed';
  $('monitorModeDetailed').disabled=blocked||!$('monitorModeConsent').checked||selectedScopeIds().length===0;
  $('monitorModeClose').disabled=monitorScopeBusy;
@@ -664,7 +664,7 @@ function renderMonitorMode(){
  if(!visible){if($('monitorModeDialog').open&&!monitorScopeBusy)$('monitorModeDialog').close();return;}
  const health=current?.session_feed?.health;
  $('monitorModeCurrent').textContent=m.mode==='detailed'?'当前：'+(m.session_modules||[]).map(id=>names[id]).join('、')+' · '+(current?.monitor_control?.paused?'已暂停':label(health||'unknown'))+(health==='no_sources'?'。还没有可核实的本地记录。':''):'当前：基础进程监控（未读取会话）。';
- const holder=$('monitorModeChoices'),key=JSON.stringify(m.choices),hadChoices=holder.children.length>0,selectedIds=new Set([...holder.querySelectorAll('input:checked')].map(x=>x.value));
+ const holder=$('monitorModeChoices'),key=JSON.stringify([m.choices,m.session_modules,current.monitor_control?.paused]),hadChoices=holder.children.length>0,selectedIds=new Set([...holder.querySelectorAll('input:checked')].map(x=>x.value));
  if(key!==monitorScopeKey){
   monitorScopeKey=key;holder.replaceChildren();
   for(const c of m.choices||[]){
@@ -673,7 +673,9 @@ function renderMonitorMode(){
    input.checked=!input.disabled&&(hadChoices?selectedIds.has(c.id):(m.session_modules||[]).includes(c.id));input.addEventListener('change',updateScopeButtons);
    const text=elem('span');text.append(elem('strong',names[c.id]),elem('small',(scopeStateLabels[c.state]||'状态未知')+(c.process_enabled?'':' · 进程观察未启用')+(['kimi-code','minimax-code'].includes(c.id)?' · 会话及部分用量':' · 任务与用量记录')));lab.append(input,text);row.append(lab);
    if(c.state==='not_installed'&&c.bundled){const b=elem('button','安装本地会话组件');b.type='button';b.addEventListener('click',()=>scopeCompanion(c.id));row.append(b);}
+   else if(c.state==='not_installed'&&c.remote_dlc?.available){const b=elem('button','下载会话组件');b.type='button';b.addEventListener('click',()=>scopeCompanion(c.id,'download'));row.append(b);}
    else if(c.state==='available'&&!c.process_enabled){const b=elem('button','启用进程观察');b.type='button';b.addEventListener('click',()=>scopeProcess(c.id));row.append(b);}
+   if(c.id!=='codex'&&c.state==='available'&&current.monitor_control?.paused&&!(m.session_modules||[]).includes(c.id)){const b=elem('button','移除会话组件');b.type='button';b.addEventListener('click',()=>scopeCompanion(c.id,'remove'));row.append(b);}
    holder.append(row);
   }
  }
@@ -709,10 +711,11 @@ async function switchScope(mode){
  }catch(e){$('monitorModeStatus').textContent=scopeError(e.message);}
  finally{monitorScopeBusy=false;monitorScopeEpoch++;renderMonitorMode();updateMonitorButton();}
 }
-async function scopeCompanion(id){
- if(monitorScopeBusy||!confirm('验证并安装发行包中的 '+names[id]+' 会话观察组件？仅安装本地组件，不执行或读取会话；之后须另行选择监控范围。'))return;
+async function scopeCompanion(id,action='install'){
+ const msg=action==='download'?'从 CLI Graph 官方发行页下载并验证 '+names[id]+' 会话组件？安装后保持未启用，不读取会话；之后须单独同意。':action==='remove'?'移除 '+names[id]+' 的会话观察组件？不会删除原 CLI 或它的会话。':'验证并安装发行包中的 '+names[id]+' 会话观察组件？仅安装本地组件，不执行或读取会话；之后须另行选择监控范围。';
+ if(monitorScopeBusy||!confirm(msg))return;
  monitorScopeBusy=true;monitorScopeEpoch++;updateScopeButtons();
- try{const {res,doc}=await scopeRequest('session-install/'+id);if(!res.ok)throw Error(doc.error);$('monitorModeStatus').textContent='本地组件已安装并验证。选择工具并同意后才会开始读取。';}
+ try{const {res,doc}=await scopeRequest('session-'+action+'/'+id);if(!res.ok)throw Error(doc.error);$('monitorModeStatus').textContent=action==='remove'?'会话组件已移除。':'组件已安装并验证。选择工具并同意后才会开始读取。';}
  catch(e){$('monitorModeStatus').textContent=scopeError(e.message);}
  finally{monitorScopeBusy=false;monitorScopeEpoch++;monitorScopeKey='';updateScopeButtons();}
 }

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {DiagnosticLog} from '../telemetry/diagnostic-log.mjs';
+import {RemoteNativeSessionDlc} from '../modules/remote-native-session.mjs';
 import {readOnlyCliCatalog} from '../modules/cli-help.mjs';
 /** A process/session collection service can be stopped without stopping any
  * observed CLI. A resume constructs a new collector baseline, never fabricates
@@ -52,8 +53,8 @@ export const LOCAL_SESSION_CONSENT='local_session_metadata_v1';
 // In-App consent applies only to this service lifetime. No preference file,
 // archive, vendor login or model request; installing a companion never starts it.
 export class ConsumerMonitorMode{
- constructor({root,provider,basicFactory,sessionFactory=null,store=null,processEnabled=[],codexEnabled=true,onCodexSelection=null,started=()=>false,blocked=()=>false}){
-  Object.assign(this,{root,provider,basicFactory,sessionFactory,store,processEnabled,codexEnabled,onCodexSelection,started,blocked});this.selected=[];this.revision=0;this.cache=null;this.cacheAt=0;
+ constructor({root,provider,basicFactory,sessionFactory=null,store=null,processEnabled=[],codexEnabled=true,onCodexSelection=null,started=()=>false,blocked=()=>false,remoteFactory=store=>new RemoteNativeSessionDlc(store)}){
+  Object.assign(this,{root,provider,basicFactory,sessionFactory,store,processEnabled,codexEnabled,onCodexSelection,started,blocked,remoteFactory});this.downloading=false;this.selected=[];this.revision=0;this.cache=null;this.cacheAt=0;
  }
  choices(fresh=false){
   if(!fresh&&this.cache&&Date.now()-this.cacheAt<3000)return structuredClone(this.cache);
@@ -66,14 +67,15 @@ export class ConsumerMonitorMode{
     else{const s=this.store.status(id).state;status=s==='installed_disabled'?'available':s;}}
    catch(e){status=e.code==='ENOENT'?'not_packaged':'corrupt_or_unsafe';}
    const bundled=id!=='codex'&&status==='not_installed'&&fs.existsSync(path.join(path.dirname(this.root),id+'-session','manifest.json'));
-   return {id,process_enabled,state:status,bundled};
+   let remote_dlc=null;if(id!=='codex'&&status==='not_installed'&&!bundled)try{remote_dlc=this.remoteFactory(this.store).plan(id);}catch{}
+   return {id,process_enabled,state:status,bundled,remote_dlc};
   });
   this.cache=choices;this.cacheAt=Date.now();return structuredClone(choices);
  }
- snapshot(){return {mode:this.selected.length?'detailed':'basic',session_modules:[...this.selected],revision:this.revision,choices:this.choices(),consent_required:true};}
+ snapshot(){return {downloading:this.downloading,mode:this.selected.length?'detailed':'basic',session_modules:[...this.selected],revision:this.revision,choices:this.choices(),consent_required:true};}
  factory(ids){return ids.length?()=>this.sessionFactory([...ids]):this.basicFactory;}
  install(id){
-  if(!this.started()||this.blocked())throw Error('MONITOR_NOT_READY');
+  if(!this.started()||this.blocked()||this.downloading)throw Error('MONITOR_NOT_READY');
   if(!scopes.slice(1).includes(id))throw Error('UNKNOWN_SESSION_MODULE');
   if(!this.store||!this.sessionFactory)throw Error('SESSION_CORE_NOT_PACKAGED');
   const choice=this.choices(true).find(c=>c.id===id);
@@ -82,12 +84,26 @@ export class ConsumerMonitorMode{
   try{this.store.install(id,path.join(path.dirname(this.root),id+'-session'));}catch{throw Error('SESSION_COMPANION_VERIFICATION_FAILED');}
   this.cache=null;return {id,state:'available'};
  }
+ async download(id){
+  if(!this.started()||this.blocked()||this.downloading)throw Error('MONITOR_NOT_READY');
+  if(!scopes.slice(1).includes(id))throw Error('UNKNOWN_SESSION_MODULE');
+  if(!this.store||!this.sessionFactory)throw Error('SESSION_CORE_NOT_PACKAGED');
+  const c=this.choices(true).find(c=>c.id===id);if(c.state==='available')return {id,state:'available'};
+  if(c.bundled||!c.remote_dlc?.available)throw Error('REMOTE_SESSION_UNAVAILABLE');
+  this.downloading=true;try{await this.remoteFactory(this.store).install(id);return {id,state:'available'};}finally{this.downloading=false;this.cache=null;}
+ }
+ remove(id){
+  if(!this.started()||this.blocked()||this.downloading||!this.provider.paused||this.provider.running||this.selected.includes(id))throw Error('SESSION_REMOVE_REQUIRES_PAUSED_DISABLED');
+  if(!scopes.slice(1).includes(id)||!this.store||!this.sessionFactory)throw Error('UNKNOWN_SESSION_MODULE');
+  if(this.choices(true).find(c=>c.id===id).state!=='available')throw Error('SESSION_COMPANION_UNAVAILABLE');
+  const removed=this.store.uninstall(id);this.cache=null;return {id,removed};
+ }
  switch(body){
   if(!this.started())throw Error('MONITOR_NOT_READY');
   let ids=[];
   if(exactKeys(body,['mode'])&&body.mode==='basic'){}
   else if(exactKeys(body,['mode','session_modules','consent'])&&body.mode==='detailed'&&body.consent===LOCAL_SESSION_CONSENT&&Array.isArray(body.session_modules)&&body.session_modules.length>=1&&body.session_modules.length<=4&&new Set(body.session_modules).size===body.session_modules.length&&body.session_modules.every(id=>scopes.includes(id))){
-   if(this.blocked())throw Error('MONITOR_NOT_READY');
+   if(this.blocked()||this.downloading)throw Error('MONITOR_NOT_READY');
    ids=scopes.filter(id=>body.session_modules.includes(id));
    const choices=this.choices(true);
    if(ids.some(id=>!choices.some(c=>c.id===id&&c.state==='available'&&c.process_enabled)))throw Error('SESSION_SELECTION_UNAVAILABLE');
@@ -107,7 +123,7 @@ export class ConsumerMonitorMode{
   this.codexEnabled=ids.includes('codex');this.onCodexSelection(this.codexEnabled);this.processEnabled.splice(0,this.processEnabled.length,...ids.filter(id=>id!=='codex'));this.cache=null;this.revision++;
  }
  reopenGuide(){
-  if(this.provider.running||!this.provider.paused||this.blocked())throw Error('GUIDE_PAUSE_REQUIRED');
+  if(this.provider.running||!this.provider.paused||this.blocked()||this.downloading)throw Error('GUIDE_PAUSE_REQUIRED');
   if(typeof this.onCodexSelection!=='function')throw Error('GUIDED_SCOPE_UNAVAILABLE');
   this.provider.reconfigure(this.basicFactory);this.selected=[];this.codexEnabled=false;this.onCodexSelection(false);this.processEnabled.splice(0);this.cache=null;this.revision++;
  }
