@@ -85,41 +85,66 @@ $('emptyAction').addEventListener('click',()=>{
  else if(emptyAction==='resume')$('pauseMonitoring').click();
  else if(emptyAction==='tools'){if(!$('consumerTools').hidden){if($('consumerToolCards').hidden)$('consumerToolsToggle').click();$('consumerToolsToggle').focus({preventScroll:true});}else activatePage('tools');}
 });
-let routeGeometryKey='',routeGeometry=new Map();
-function renderGraph(){
+let routeGeometryKey='',routeGeometry=new Map(),layoutKey='',savedLayout=null,graphDom=null;
+const attr=(e,key,value)=>{const text=String(value);if(e.getAttribute(key)!==text)e.setAttribute(key,text);};
+const textOf=(e,value)=>{const text=String(value);if(e.textContent!==text)e.textContent=text;};
+function initGraphDom(svg){
+ const def=svgElement('defs'),arrow=svgElement('marker',{id:'arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'});
+ arrow.append(svgElement('path',{d:'M0 0 L10 5 L0 10z',class:'arrow-point'}));def.append(arrow);
+ const lanes=svgElement('g',{'aria-hidden':'true'}),edges=svgElement('g'),nodes=svgElement('g');
+ svg.replaceChildren(def,lanes,edges,nodes);
+ return {svg,lanes,edges,nodes,laneItems:new Map(),edgeItems:new Map(),nodeItems:new Map()};
+}
+// Remove only retired IDs; do not move an element whose layer order is already right.
+// Maintaining element identity preserves keyboard focus and active visual state.
+function reconcileLayer(layer,items,ids,create,update){
+ const keep=new Set(ids);for(const [id,item] of items)if(!keep.has(id)){item.el.remove();items.delete(id);}
+ let cursor=layer.firstElementChild;
+ for(const id of ids){let item=items.get(id);if(!item){item=create(id);items.set(id,item);}
+  update(item,id);if(item.el!==cursor)layer.insertBefore(item.el,cursor);cursor=item.el.nextElementSibling;
+ }
+}
+function renderGraph(precomputed=null){
  if(!current||$('page-overview').hidden)return;
- const svg=$('graph'),canvas=$('graphScroll'),ds=displayed(),oldFocused=document.activeElement?.dataset?.key;
- const layout=graphLayout(ds.nodes,Math.min(canvas.clientWidth,1100),[...vendors()]),{positions}=layout;layout.overflow=layout.naturalWidth>canvas.clientWidth;
- const scroll=canvas.scrollLeft;svg.replaceChildren();svg.toggleAttribute('hidden',ds.nodes.length===0);$('empty').hidden=ds.nodes.length>0;if(!ds.nodes.length)renderGraphEmpty(ds);
- svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
- $('scrollHint').textContent=layout.overflow?tr('向右滚动查看更多节点 · 点击查看证据'):tr('自动适应 · 点击节点或连线查看证据');
- const def=svgElement('defs');const arrow=svgElement('marker',{id:'arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'});arrow.append(svgElement('path',{d:'M0 0 L10 5 L0 10z',class:'arrow-point'}));def.append(arrow);svg.append(def);
- for(const lane of layout.lanes)svg.append(svgElement('text',{x:lane.x,y:28,class:'lane'},(names[lane.h]||lane.h).toUpperCase()));
+ const svg=$('graph'),canvas=$('graphScroll'),ds=precomputed||displayed(),oldFocused=document.activeElement?.dataset?.key,enabled=[...vendors()],width=Math.min(canvas.clientWidth,1100);
+ const nextLayoutKey=JSON.stringify([width,enabled,ds.nodes.map(n=>[n.id,n.harness,n.status,n.runtime_role,n.first_seen_ms]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
+ if(nextLayoutKey!==layoutKey||!savedLayout){savedLayout=graphLayout(ds.nodes,width,enabled);layoutKey=nextLayoutKey;}
+ const layout=savedLayout,{positions}=layout;layout.overflow=layout.naturalWidth>canvas.clientWidth;
+ const scroll=canvas.scrollLeft;if(!graphDom||graphDom.svg!==svg)graphDom=initGraphDom(svg);
+ svg.toggleAttribute('hidden',ds.nodes.length===0);$('empty').hidden=ds.nodes.length>0;if(!ds.nodes.length)renderGraphEmpty(ds);
+ attr(svg,'width',layout.width);attr(svg,'height',layout.height);attr(svg,'viewBox','0 0 '+layout.width+' '+layout.height);
+ textOf($('scrollHint'),layout.overflow?tr('向右滚动查看更多节点 · 点击查看证据'):tr('自动适应 · 点击节点或连线查看证据'));
+ const lanes=new Map(layout.lanes.map(l=>[l.h,l]));
+ reconcileLayer(graphDom.lanes,graphDom.laneItems,[...lanes.keys()],()=>({el:svgElement('text',{y:28,class:'lane'})}),(item,id)=>{attr(item.el,'x',lanes.get(id).x);textOf(item.el,(names[id]||id).toUpperCase());});
  const geometryKey=JSON.stringify([[...positions.entries()].map(([id,p])=>[id,p.x,p.y]),ds.edges.map(e=>[e.id,e.from,e.to]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
  if(geometryKey!==routeGeometryKey){routeGeometry=routeEdgePaths(ds.edges,positions);routeGeometryKey=geometryKey;}
- const routes=routeGeometry;
- for(const e of ds.edges){
-  const route=routes.get(e.id);if(!route)continue;
-  const d=route.d;
-  const path=svgElement('path',{d,class:'graph-edge '+e.status+(selected?.kind==='edge'&&selected.id===e.id?' selected':''),'data-route':route.fallback?'fallback':'routed','marker-end':'url(#arrow)'});
-  const fresh=isFreshRelation(e,current.mode,current.timestamp_ms);
-  path.append(svgElement('title',{},names[nodesById.get(e.from)?.harness]+' → '+names[nodesById.get(e.to)?.harness]+tr('：OS 祖先关系')+(fresh?tr(' / 新观察（非任务传输）'):'')));
-  accessible(path,'edge',e.id);svg.append(path);
-  if(fresh)svg.append(svgElement('path',{d,class:'edge-flow','aria-hidden':'true'}));
-  const hit=svgElement('path',{d,class:'edge-hit'});hit.addEventListener('click',ev=>{ev.stopPropagation();choose('edge',e.id);});svg.append(hit);
+ const edges=new Map(ds.edges.filter(e=>routeGeometry.has(e.id)).map(e=>[e.id,e]));
+ reconcileLayer(graphDom.edges,graphDom.edgeItems,[...edges.keys()].sort((a,b)=>String(a).localeCompare(String(b))),id=>{
+  const el=svgElement('g'),path=svgElement('path',{'marker-end':'url(#arrow)'}),title=svgElement('title'),hit=svgElement('path',{class:'edge-hit'});
+  path.append(title);accessible(path,'edge',id);hit.addEventListener('click',ev=>{ev.stopPropagation();choose('edge',id);});el.append(path,hit);return {el,path,title,hit,flow:null};
+ },(item,id)=>{
+  const e=edges.get(id),route=routeGeometry.get(id),fresh=isFreshRelation(e,current.mode,current.timestamp_ms);
+  attr(item.path,'d',route.d);attr(item.path,'class','graph-edge '+e.status+(selected?.kind==='edge'&&selected.id===id?' selected':''));attr(item.path,'data-route',route.fallback?'fallback':'routed');attr(item.hit,'d',route.d);
+  textOf(item.title,names[nodesById.get(e.from)?.harness]+' → '+names[nodesById.get(e.to)?.harness]+tr('：OS 祖先关系')+(fresh?tr(' / 新观察（非任务传输）'):''));
+  if(fresh&&!item.flow){item.flow=svgElement('path',{class:'edge-flow','aria-hidden':'true'});item.el.insertBefore(item.flow,item.hit);}
+  else if(!fresh&&item.flow){item.flow.remove();item.flow=null;}
+  if(item.flow)attr(item.flow,'d',route.d);
+ });
+ const nodes=new Map(ds.nodes.map(n=>[n.id,n])),raw=$('rawProcesses').checked;
+ reconcileLayer(graphDom.nodes,graphDom.nodeItems,[...positions.keys()],id=>{
+  const el=svgElement('g'),box=svgElement('rect',{width:NW,height:NH,rx:10}),dot=svgElement('circle',{cx:15,cy:19,r:4}),title=svgElement('text',{x:27,y:24,class:'node-title'}),meta=svgElement('text',{x:13,y:44,class:'node-meta'}),sub=svgElement('text',{x:13,y:61,class:'node-sub'});
+  el.append(box,dot,title,meta,sub);accessible(el,'node',id);return {el,box,dot,title,meta,sub};
+ },(item,id)=>{
+  const n=nodes.get(id),p=positions.get(id),isSelected=selected?.kind==='node'&&selected.id===id;
+  attr(item.el,'transform','translate('+p.x+','+p.y+')');attr(item.el,'class','node-group '+(n.status==='observed'?'':'inactive'));attr(item.el,'aria-label',titleFor(n)+' PID '+n.process.pid+' '+label(n.status));
+  attr(item.box,'class','node-box '+n.harness+(n.runtime_role==='codex_app_server'?' backend':'')+(isSelected?' selected':''));attr(item.dot,'class','node-dot '+n.harness);
+  textOf(item.title,titleFor(n));textOf(item.meta,(raw?tr('编号 ')+n.process.pid+' · ':'')+label(n.status));
+  textOf(item.sub,ds.byRuntime.has(id)&&!raw?tr('已合并启动器 · 任务情况未知'):tr('最后检测 ')+humanTime(n.last_seen_ms)+tr(' · 任务情况未知'));
+ });
+ if(canvas.scrollLeft!==scroll)canvas.scrollLeft=scroll;
+ if(oldFocused&&document.activeElement?.dataset?.key!==oldFocused){
+  const replacement=[...svg.querySelectorAll('[data-key]')].find(el=>el.dataset.key===oldFocused);replacement?.focus({preventScroll:true});
  }
- for(const n of ds.nodes){
-  const p=positions.get(n.id),isSelected=selected?.kind==='node'&&selected.id===n.id;
-  const group=svgElement('g',{transform:'translate('+p.x+','+p.y+')',class:'node-group '+(n.status==='observed'?'':'inactive'),'aria-label':titleFor(n)+' PID '+n.process.pid+' '+label(n.status)});
-  group.append(svgElement('rect',{width:NW,height:NH,rx:10,class:'node-box '+n.harness+(n.runtime_role==='codex_app_server'?' backend':'')+(isSelected?' selected':'')}));
-  group.append(svgElement('circle',{cx:15,cy:19,r:4,class:'node-dot '+n.harness}));
-  group.append(svgElement('text',{x:27,y:24,class:'node-title'},titleFor(n)));
-  group.append(svgElement('text',{x:13,y:44,class:'node-meta'},($('rawProcesses').checked?tr('编号 ')+n.process.pid+' · ':'')+label(n.status)));
-  group.append(svgElement('text',{x:13,y:61,class:'node-sub'},ds.byRuntime.has(n.id)&&!$('rawProcesses').checked?tr('已合并启动器 · 任务情况未知'):tr('最后检测 ')+humanTime(n.last_seen_ms)+tr(' · 任务情况未知')));
-  accessible(group,'node',n.id);svg.append(group);
- }
- canvas.scrollLeft=scroll;
- if(oldFocused){const replacement=[...svg.querySelectorAll('[data-key]')].find(el=>el.dataset.key===oldFocused);replacement?.focus({preventScroll:true});}
 }
 function addDetail(container,pairs){const dl=elem('dl');for(const [k,v] of pairs){dl.append(elem('dt',k),elem('dd',String(v??tr('未知'))));}container.append(dl);}
 function renderDetail(){
@@ -848,7 +873,7 @@ function render(){
  $('notice').textContent=current?.monitor_control?.paused?tr('已暂停采集，实际 CLI 继续运行。'):replay?tr('历史回放，不是正在运行的 CLI。'):processState!=='ready'?tr('采集状态：')+label(processState)+'。'+(processState==='degraded'?tr('部分信息暂不可用。'):''):tr('连线仅表示已确认的启动关系，不代表任务传输。');
  if(demoMode){$('notice').textContent=tr('以下均为模拟示例，启动关系和任务传递由不同证据展示。');$('healthLabel').textContent=tr('模拟');$('healthNote').textContent=tr('未读取本机进程或会话。');$('lastSeen').textContent=tr('模拟场景');$('graphViewMode').textContent=tr('· 模拟示例');}
  if(metrics.hidden)$('notice').textContent+=tr(' 有 ')+metrics.hidden+tr(' 个历史节点未展示。');
- renderGraph();renderReceiptFlow();renderDetail();renderSources();renderSessions();renderTelemetry();renderTasks();renderReceipts();renderCliHelp();renderSidebarTools();renderRecentActivity();renderConsumer();renderMonitorMode();syncNotificationOptions();updateMonitorButton();observeNotifications();
+ renderGraph(metrics);renderReceiptFlow();renderDetail();renderSources();renderSessions();renderTelemetry();renderTasks();renderReceipts();renderCliHelp();renderSidebarTools();renderRecentActivity();renderConsumer();renderMonitorMode();syncNotificationOptions();updateMonitorButton();observeNotifications();
 }
 for(const c of document.querySelectorAll('.toolbar input'))c.addEventListener('change',()=>{if(current)render();});
 let lastWidth=0;

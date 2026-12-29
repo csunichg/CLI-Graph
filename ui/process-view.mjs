@@ -2,12 +2,15 @@
 export const VENDORS=['codex','kimi-code','minimax-code'];
 export const NW=225,NH=76,MAX_ROWS=3;
 export function processView(nodes,edges,{raw=false}={}){
- const byId=new Map(nodes.map(n=>[n.id,n])),folded=new Map(),byRuntime=new Map();
+ const byId=new Map(nodes.map(n=>[n.id,n])),folded=new Map(),byRuntime=new Map(),incomingById=new Map(),outgoingById=new Map();
+ for(const e of edges){if(e.kind!=='process_ancestry'||e.confidence!=='confirmed'||e.status!=='observed')continue;
+  if(!outgoingById.has(e.from))outgoingById.set(e.from,[]);outgoingById.get(e.from).push(e);
+  incomingById.set(e.to,(incomingById.get(e.to)||0)+1);
+ }
  for(const n of nodes){
   if(n.runtime_role!=='codex_launcher'||n.status!=='observed')continue;
-  const out=edges.filter(e=>e.from===n.id&&e.kind==='process_ancestry'&&e.confidence==='confirmed'&&e.status==='observed');
-  const incoming=edges.filter(e=>e.to===n.id&&e.kind==='process_ancestry'&&e.confidence==='confirmed'&&e.status==='observed');
-  if(out.length!==1||incoming.length!==0)continue;
+  const out=outgoingById.get(n.id)||[],incoming=incomingById.get(n.id)||0;
+  if(out.length!==1||incoming!==0)continue;
   const e=out[0],child=byId.get(e.to);
   if(!child||child.status!=='observed'||child.harness!=='codex'||!['codex_native','codex_exec'].includes(child.runtime_role)||e.os_path?.length!==2)continue;
   folded.set(n.id,child.id);byRuntime.set(child.id,{launcher:n,edge:e});
