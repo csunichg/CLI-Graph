@@ -11,7 +11,7 @@ function taskRef(e){return e&&typeof e.harness==='string'&&moduleId.test(e.harne
 export const notificationLabel=Object.freeze({waiting_approval:'任务正在等待审批',failed:'任务记录失败',completed:'CLI 记录任务结束',connection:'本地图谱连接持续中断，查看诊断'});
 export const receiptNotificationLabel=Object.freeze({waiting_approval:'编排器报告等待审批',failed:'编排器报告执行失败',completed:'编排器报告执行结束'});
 const minute=n=>Number.isSafeInteger(n)&&n>=0&&n<1440;
-const liveMode=m=>m==='live_windows'||m==='live_linux';
+const liveMode=m=>m==='live_windows'||m==='live_linux'||m==='live_macos';
 export class NotificationGate{
  constructor({recentMs=30000,maxSeen=5000,outageMs=120000,enabledTopics=['waiting_approval','failed','completed']}={}){
   if(!Number.isInteger(recentMs)||recentMs<1000||recentMs>600000||!Number.isInteger(maxSeen)||maxSeen<1||maxSeen>20000||!Number.isSafeInteger(outageMs)||outageMs<1000||outageMs>3600000||!Array.isArray(enabledTopics)||enabledTopics.some(t=>!topics.has(t)))throw Error('INVALID_NOTIFICATION_CONFIG');

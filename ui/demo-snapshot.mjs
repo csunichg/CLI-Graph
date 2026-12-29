@@ -36,6 +36,7 @@ export function demoSnapshot(now=Date.now()){
   process_streams:[{health:'ready',context:{source:'synthetic-demo'},nodes,edges}],
   session_feed:{health:'ready',nodes:sessions},
   module_catalog:vendors.map(id=>({id,enabled:true,kind:id==='codex'?'builtin':'dlc'})),
+  resource_summary:{source:'synthetic_demo',state:'observed_partial',clock:'native_monotonic',cpu_scope:'one_logical_cpu',memory_scope:'resident_working_set_not_unique',observed_at_ms:now,eligible_by_module:{codex:2,dsh:1,'kimi-code':1,'minimax-code':1},rows:nodes.map((n,i)=>({...n.process,harness:n.harness,cpu_percent:[4.2,12.5,1.1,0,null][i],resident_bytes:[420,175,250,180,null][i]===null?null:[420,175,250,180,0][i]*1024*1024}))},
   task_receipts:{state:'enabled',retention:'memory_only',evidence:'synthetic_demo',tasks,events},
   task_observation:{...tasksView,connection_state:'current'},
   usage_summary:usage,

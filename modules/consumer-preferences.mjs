@@ -23,12 +23,13 @@ export class ConsumerPreferences{
   }finally{fs.closeSync(fd);}
  }
  read(){try{this.#directories();}catch(e){if(e.code==='ENOENT')return null;throw e;}return this.#readExisting();}
- save(selected){
+ save(selected,{onlyIfAbsent=false}={}){
   const doc={version:1,completed:true,selected};if(!docOk(doc))throw Error('INVALID_GUIDE_PREFERENCES');
   this.#directories(true);const lock=path.join(this.folder,'.write-lock');fs.writeFileSync(lock,'',{flag:'wx',mode:0o600});
   const tmp=path.join(this.folder,'.new-'+randomBytes(16).toString('hex'));let owned=false;
-  try{this.#directories();this.#readExisting();const fd=fs.openSync(tmp,'wx',0o600);owned=true;try{fs.writeFileSync(fd,JSON.stringify(doc)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
-   this.#directories();this.#readExisting();fs.renameSync(tmp,this.file);owned=false;
+  try{this.#directories();if(this.#readExisting()!==null&&onlyIfAbsent)throw Error('PREFERENCES_ALREADY_EXIST');const fd=fs.openSync(tmp,'wx',0o600);owned=true;try{fs.writeFileSync(fd,JSON.stringify(doc)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+   this.#directories();if(this.#readExisting()!==null&&onlyIfAbsent)throw Error('PREFERENCES_ALREADY_EXIST');
+   if(onlyIfAbsent){fs.linkSync(tmp,this.file);fs.unlinkSync(tmp);}else fs.renameSync(tmp,this.file);owned=false;
   }finally{if(owned)fs.unlinkSync(tmp);fs.unlinkSync(lock);}
  }
 }
