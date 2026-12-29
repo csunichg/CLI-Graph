@@ -146,6 +146,7 @@ internal sealed class WorkbenchForm : Form
 {
     private static readonly HashSet<string> OfficialLinks = new(StringComparer.Ordinal)
     {
+        "https://github.com/csunichg/CLI-Graph/releases",
         "https://github.com/openai/codex#quickstart",
         "https://learn.chatgpt.com/docs/auth",
         "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.md",
@@ -159,7 +160,7 @@ internal sealed class WorkbenchForm : Form
     };
     private static readonly HashSet<string> ExportNames = new(StringComparer.Ordinal)
     {
-        "CLI-Graph-diagnostics.json", "CLI-Graph-anonymous-history.json"
+        "CLI-Graph-diagnostics.json", "CLI-Graph-anonymous-history.json", "CLI-Graph-problem-report.json"
     };
     private static readonly Uri RuntimeHelpUri = new("https://developer.microsoft.com/en-us/microsoft-edge/webview2/");
     private OwnedGraph graph;
@@ -428,7 +429,7 @@ internal sealed class WorkbenchForm : Form
     private static string? CanonicalExportName(string suggested)
     {
         // Chromium may propose "name (1).json" when its default download location already contains that name.
-        // Accept only the two canonical names and their bounded collision suffix; never the suggested path itself.
+        // Accept only the listed canonical names and their bounded collision suffix; never the suggested path itself.
         foreach (string allowed in ExportNames)
         {
             if (allowed == suggested) return allowed;
@@ -539,10 +540,12 @@ internal sealed class WorkbenchForm : Form
         Console.WriteLine("DESKTOP_NOTIFICATION_GUARD_OK");
         stage = "actual synthetic blob export";
         if (CanonicalExportName("CLI-Graph-diagnostics (2).json") != "CLI-Graph-diagnostics.json" ||
+            CanonicalExportName("CLI-Graph-problem-report (2).json") != "CLI-Graph-problem-report.json" ||
+            CanonicalExportName("CLI-Graph-anonymous-history.json") != "CLI-Graph-anonymous-history.json" ||
             CanonicalExportName("other.json") != null) throw new InvalidOperationException();
         testSavePath = Path.Combine(testProfile!, "synthetic-export-fixture.json");
         stage = "accepted export event";
-        await TriggerExport("CLI-Graph-anonymous-history.json");
+        await TriggerExport("CLI-Graph-problem-report.json");
         if (!await WaitUntil(() => testAcceptedDownloads == 1 && File.Exists(testSavePath))) throw new InvalidOperationException();
         stage = "exported synthetic bytes";
         if (!await WaitUntil(() => ReadFixtureMatches(testSavePath))) throw new InvalidOperationException();
