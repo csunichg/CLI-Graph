@@ -723,3 +723,11 @@ main#workbenchMain:has(#page-overview:not([hidden])){padding:0;max-width:none}
 .receipt-flow-panel{margin:0 16px 8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--panel);min-width:0}.receipt-flow-panel[hidden]{display:none}.receipt-flow-panel>summary{font-size:12px;font-weight:600;cursor:pointer}.receipt-flow-rows{display:grid;gap:7px;max-height:220px;overflow:auto;padding-top:7px}.receipt-flow-row{display:block;width:100%;text-align:left;min-width:0;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}.receipt-flow-row .receipt-chain{margin-bottom:4px}.receipt-flow-row .receipt-node{padding:5px;font-size:11px}.receipt-flow-row small{white-space:normal;overflow-wrap:anywhere;font-size:11px}.receipt-flow-note,.receipt-flow-unconfirmed{font-size:11px;margin:5px 0;line-height:1.4}
 
 .usage-coverage-details{margin-top:3px;padding-top:4px;border-top:1px solid var(--border);font-size:11px}.usage-coverage-details>summary{cursor:pointer;color:var(--muted);overflow-wrap:anywhere}.usage-coverage-details>small{display:block;margin:4px 0;line-height:1.4}
+
+/* Unconfirmed sends remain static; approval and failures are distinct, readable states. */
+.receipt-edge.unconfirmed{height:3px;background:repeating-linear-gradient(90deg,var(--stale) 0 5px,transparent 5px 11px);animation:none}
+.receipt-row[data-priority="0"]{border-color:#c59b39}.receipt-row[data-priority="1"]{border-color:#b85858}
+.receipt-row[data-priority="0"] .receipt-status{color:var(--text);font-weight:650}.receipt-row[data-priority="1"] .receipt-status{font-weight:650}
+.activity-rail .receipt-attention{color:#a77506;background:var(--accent-wash);font-weight:700;gap:2px;font-size:13px}
+.activity-rail .receipt-attention[hidden],#emptyAction[hidden]{display:none}.activity-rail .receipt-attention b{font-size:17px}.activity-rail .receipt-attention small{font-size:10px}
+#emptyAction{pointer-events:auto;margin-top:8px;min-height:30px;font-size:12px;padding:5px 10px}
