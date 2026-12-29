@@ -38,6 +38,14 @@ jobs:
           node tests/core-native-session-preview-smoke.mjs
           node tests/kimi-core-native-session-preview-smoke.mjs
           node tests/minimax-core-native-session-preview-smoke.mjs
+      - name: Verify independent slim package from the full verified candidate
+        shell: bash
+        run: |
+          full=build/clean-linux/CLI-Graph-Linux-x64-v0.5.4-preview
+          slim=build/clean-linux/CLI-Graph-Linux-x64-slim-candidate
+          python3 -B tests/slim-package-fixture.py
+          python3 -B scripts/build-slim-candidate.py "$full" "$slim" --platform linux-x64 --expected-manifest-sha256 "$(sha256sum "$full/SHA256SUMS.txt" | cut -d' ' -f1)"
+          node tests/slim-package-smoke.mjs "$full" "$slim" linux-x64
       - name: Print build provenance and archive digests
         run: cat build/clean-linux/BUILD-INFO.txt
       # No uploaded installation assets or release publication. Binary redistribution
@@ -90,6 +98,22 @@ jobs:
           & .\scripts\build-windows-candidate.ps1 -OutputWork $out -RuntimeDir $dir -WebView2Package (Join-Path $dir 'microsoft.web.webview2.1.0.3650.58.nupkg') -ZstdSharpPackage (Join-Path $dir 'zstdsharp.port.0.8.8.nupkg') -BuildOnly
           Get-Content (Join-Path $out 'build-evidence.json')
           python tests/windows-portable-node-only.py (Join-Path $out 'CLI-Graph-Windows-x64-candidate.zip') (Join-Path $dir 'node-v24.24.0-win-x64.zip')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify independent slim package from the full verified candidate
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'cli-graph-pinned-inputs'
+          $out = Join-Path $env:RUNNER_TEMP 'cli-graph-windows-candidate'
+          $full = Join-Path $out 'desktop'
+          $slim = Join-Path $out 'CLI-Graph-Windows-x64-slim-candidate'
+          python -B tests/slim-package-fixture.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash -LiteralPath (Join-Path $full 'PORTABLE-SHA256SUMS.txt') -Algorithm SHA256).Hash.ToLowerInvariant()
+          python -B scripts/build-slim-candidate.py $full $slim --platform win32-x64 --expected-manifest-sha256 $hash
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/windows-portable-node-only.py "$slim.zip" (Join-Path $dir 'node-v24.24.0-win-x64.zip')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/slim-package-smoke.mjs $full $slim win32-x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # The headless runner verifies package assembly, not a real desktop session.
       # No artifact uploads, publication, vendor credentials or model calls.
