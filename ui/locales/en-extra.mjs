@@ -1,5 +1,6 @@
 // Known diagnostic/notification labels, vendor help and synthetic demo aliases.
 export default Object.freeze({
+"查看诊断":"View diagnostics",
 "开始观察工具":"Started observing tools",
 "已停止观察":"Stopped observation",
 "连接中断，系统将尝试重新连接":"Disconnected; reconnecting",

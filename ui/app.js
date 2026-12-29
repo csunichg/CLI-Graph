@@ -4,6 +4,7 @@ import {usageCoverage} from '/usage-coverage.mjs';
 import {resourceView,observedTaskSpan,observedReceiptSpan} from '/resource-view.mjs';
 import {receiptFlowView} from '/receipt-flow.mjs';
 import {receiptMap} from '/receipt-map.mjs';
+import {attentionView} from '/attention-view.mjs';
 import {authenticationGuide} from '/auth-guide.mjs';
 import {diagnosticView,diagnosticExport} from '/diagnostic-view.mjs';
 import {demoSnapshot} from '/demo-snapshot.mjs';
@@ -534,8 +535,26 @@ let receiptFlowKey='';
 function currentReceiptView(disconnected=false){return receiptFlowView(current?.task_receipts,{paused:current?.monitor_control?.paused===true,disconnected:monitorDisconnected||disconnected,replay:current?.mode==='replay_capture'||!!frozenTasks,demo:demoMode});}
 function receiptStatus(t){return receiptKinds[t.state]+(!t.accepted?tr(' · 接收未核实'):'')+(t.failed&&t.state==='result_returned'?tr(' · 执行方报告失败或拒绝'):'')+(t.quiet?tr(' · 最近5分钟无新回执'):'');}
 function focusReceipt(t){if(!t)return;receiptReplay=null;selectedReceipt=t.task_key;activatePage('tasks');$('receiptEventDetails').open=true;renderReceipts();$('receiptPanel').scrollIntoView({block:'start'});}
-function receiptAttention(v){const b=$('receiptAttention'),count=v.attention.length;b.hidden=!count;$('receiptAttentionCount').textContent=String(count);b.title=count?tr('需要关注的任务 · ')+count:tr('需要关注的任务');b.setAttribute('aria-label',b.title);}
-$('receiptAttention').addEventListener('click',()=>focusReceipt(currentReceiptView().attention[0]));
+let attentionKey='';
+function currentAttention(v=currentReceiptView()){return attentionView(current,v,{paused:current?.monitor_control?.paused===true,disconnected:monitorDisconnected,historical:current?.mode==='replay_capture'||!!frozenTasks,demo:demoMode});}
+function chooseAttention(row){if(!row)return;if(row.source==='receipt')focusReceipt({task_key:row.task_key});else locateNotification(row);}
+function receiptAttention(v){
+ const rows=currentAttention(v),b=$('receiptAttention'),count=rows.length,queue=$('attentionQueue');
+ b.hidden=!count;$('receiptAttentionCount').textContent=String(count);b.title=count?tr('需要关注的记录')+' · '+count:tr('需要关注的记录');b.setAttribute('aria-label',b.title);queue.hidden=!count;if(!count)queue.open=false;
+ textOf($('attentionQueueCount'),count+' · '+tr('按审批、失败、连接、最后活动排序'));
+ const key=JSON.stringify(rows);if(key===attentionKey)return;attentionKey=key;
+ const holder=$('attentionQueueRows'),focused=holder.contains(document.activeElement)?document.activeElement.dataset.attentionKey:null;holder.replaceChildren();
+ const labels={approval:tr('等待审批记录'),failure:tr('近期失败记录'),connection:tr('采集连接异常'),quiet:tr('最近5分钟无新记录')};
+ for(const row of rows.slice(0,100)){
+  const label=labels[row.kind],source=row.source==='receipt'?tr('编排器回执'):row.source==='runtime'?tr('CLI 记录'):tr('观察服务');
+  const item=elem('button',undefined,'attention-row');item.type='button';item.dataset.attentionKey=row.key;item.dataset.kind=row.kind;item.dataset.source=row.source;
+  item.append(elem('strong',label),elem('span',source+(row.harness?' · '+(receiptNames[row.harness]||tr('工具')):'')+(row.task_key?' · '+anon(row.task_key):'')),elem('small',row.last_ms===null?tr('查看诊断'):tr('最后活动：')+humanTime(row.last_ms)));
+  item.addEventListener('click',()=>chooseAttention(row));holder.append(item);
+ }
+ if(rows.length>100)holder.append(elem('p',tr('仅显示优先级最高的 100 项。'),'caption'));
+ if(focused)[...holder.children].find(x=>x.dataset.attentionKey===focused)?.focus({preventScroll:true});
+}
+$('receiptAttention').addEventListener('click',()=>{const row=currentAttention()[0];if(row){$('attentionQueue').open=true;chooseAttention(row);}});
 function renderReceiptFlow(){
  const panel=$('receiptFlowPanel'),holder=$('receiptFlowRows');
  const v=currentReceiptView();receiptAttention(v);
