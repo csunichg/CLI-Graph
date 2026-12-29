@@ -62,7 +62,8 @@
             "agentspeed-linux-p1",
             "synthetic-p0",
             "cli-graph-linux-modular",
-            "cli-graph-windows-modular"
+            "cli-graph-windows-modular",
+            "cli-graph-macos-modular"
           ]
         },
         "evidence_class": {
@@ -159,7 +160,8 @@
             "agentspeed-linux-p1",
             "synthetic-p0",
             "cli-graph-linux-modular",
-            "cli-graph-windows-modular"
+            "cli-graph-windows-modular",
+            "cli-graph-macos-modular"
           ]
         },
         "evidence_class": {
@@ -267,7 +269,8 @@
             "agentspeed-linux-p1",
             "synthetic-p0",
             "cli-graph-linux-modular",
-            "cli-graph-windows-modular"
+            "cli-graph-windows-modular",
+            "cli-graph-macos-modular"
           ]
         },
         "evidence_class": {
@@ -443,7 +446,8 @@
             "agentspeed-linux-p1",
             "synthetic-p0",
             "cli-graph-linux-modular",
-            "cli-graph-windows-modular"
+            "cli-graph-windows-modular",
+            "cli-graph-macos-modular"
           ]
         },
         "evidence_class": {
@@ -537,7 +541,8 @@
             "agentspeed-linux-p1",
             "synthetic-p0",
             "cli-graph-linux-modular",
-            "cli-graph-windows-modular"
+            "cli-graph-windows-modular",
+            "cli-graph-macos-modular"
           ]
         },
         "evidence_class": {

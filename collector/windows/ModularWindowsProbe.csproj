@@ -13,7 +13,7 @@
   <!-- Only OS process reader + interop. No upstream session parser, network,
        usage/quota, remote monitor, or vendor-specific assembly referenced. -->
   <ItemGroup>
-    <Compile Include="ProcessContracts.cs;Program.cs;ProcessSampler.cs;SelfTest.cs" />
+    <Compile Include="ProcessContracts.cs;Program.cs;ProcessSampler.cs;NativeProcessResources.cs;SelfTest.cs" />
     <Compile Include="$(AgentSpeedCore)/Traffic/Windows/ProcessReader.cs" Link="Upstream/ProcessReader.cs" />
     <Compile Include="$(AgentSpeedCore)/Traffic/Windows/TrafficNative.cs" Link="Upstream/TrafficNative.cs" />
   </ItemGroup>

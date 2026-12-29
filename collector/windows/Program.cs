@@ -13,7 +13,7 @@ catch(Exception){Console.Error.WriteLine("WINDOWS_PROCESS_COLLECTOR_FAILED");ret
 static int RunWindows(Plan plan)
 {
     using var reader=new ProcessReader();
-    var sampler=new ProcessSampler(plan,Guid.NewGuid().ToString("N"));
+    var sampler=new ProcessSampler(plan,Guid.NewGuid().ToString("N"),NativeProcessResources.Sample);
     var self=ProcessReader.Current();
     for(int seq=1;seq<=plan.Count;seq++)
     {

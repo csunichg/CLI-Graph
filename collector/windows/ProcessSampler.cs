@@ -35,7 +35,7 @@ internal sealed record Plan(int Count,string[] Modules,Rule[] Rules,bool DshDesk
     }
 }
 
-internal sealed class ProcessSampler(Plan plan, string instance)
+internal sealed class ProcessSampler(Plan plan, string instance, Func<ProcessEntry,ResourceSample?>? sampleResources=null)
 {
     private readonly Dictionary<ProcessIdentity,(string Harness,int FirstMissing)> known=new();
     private static string Normalize(string path)=>path.Replace('\\','/').ToLowerInvariant();
@@ -120,6 +120,7 @@ internal sealed class ProcessSampler(Plan plan, string instance)
             bool isTarget=targets.TryGetValue(e.Identity,out var target);
             var row=new Dictionary<string,object?>{{"pid",e.Pid},{"start_time_us",e.StartUs},{"parent_pid",ok?parent.Pid:null},{"parent_start_time_us",ok?parent.StartUs:null},{"role",isTarget?"target":"ancestor"},{"harness",isTarget?target.Harness:null}};
             if(isTarget&&target.Role is not null)row["runtime_role"]=target.Role;
+            if(isTarget&&sampleResources?.Invoke(e) is ResourceSample sample)row["resource_sample"]=new { clock_ms=sample.ClockMs,cpu_time_us=sample.CpuUs,resident_bytes=sample.ResidentBytes };
             return row;
         }).ToArray();
         return new{kind="p0_process_snapshot",collector_instance_id=instance,sequence=seq,snapshot_id=instance+"-"+seq,observed_at_ms=nowMs,
