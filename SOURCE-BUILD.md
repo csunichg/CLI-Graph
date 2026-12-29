@@ -10,7 +10,7 @@ For a session-capable native release package, the toolchains and checks are more
 |---|---|---|
 | Git | Required | Required |
 | Node.js | 22+ (24 tested) | 22+ (24 tested) |
-| Native compiler | C++20-capable g++ | .NET 10 x64 SDK |
+| Native compiler | C++20-capable g++ | .NET 10.0.405 x64 SDK |
 | Python 3 | Required for the Linux verification command | Not required for baseline |
 | Desktop | A browser to view the workbench | A browser to view the workbench |
 
@@ -92,11 +92,13 @@ For developers building the full local Linux x64 desktop/session-capable preview
 bash scripts/build-linux-clean.sh v0.5.4-preview
 ```
 
+An offline build may set `CLI_GRAPH_UPSTREAM_REPO` to a trusted local Git repository containing exactly the pinned Agent Speed commit.
+
 The command generates `build/clean-linux/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz`, SHA256 sums and a fresh base ZIP. It does not install system dependencies automatically. A successful local build is not a public Release or cross-distro compatibility claim. Check the actual generated artifact and run runtime/GUI acceptance on the target device before distributing it.
 
 ### Windows clean package build
 
-For the full native Windows x64 desktop candidate, use a new checkout with Node 24, Python 3.10+, Git and the .NET 10 x64 SDK. Obtain the exact official runtime/notice archives listed in [windows-portable-runtime-pins.json](scripts/windows-portable-runtime-pins.json), WebView2 SDK 1.0.3650.58 and ZstdSharp.Port 0.8.8 NuGet packages from their official sources. The script verifies the pinned runtime and SDK digests and the ZstdSharp package SHA256 (`f6797192deebf4535f0601c2273e750da0c02062e30a3e4a3c4011b9ac22403a`), independently matched to the official NuGet SHA512 metadata; it also verifies the NuGet signature during the Windows build.
+For the full native Windows x64 desktop candidate, use a new checkout with Node 24, Python 3.10+, Git and the .NET 10.0.405 x64 SDK (see [global.json](global.json)). Obtain the exact official runtime/notice archives listed in [windows-portable-runtime-pins.json](scripts/windows-portable-runtime-pins.json), WebView2 SDK 1.0.3650.58 and ZstdSharp.Port 0.8.8 NuGet packages from their official sources. The script verifies the pinned runtime and SDK digests and the ZstdSharp package SHA256 (`f6797192deebf4535f0601c2273e750da0c02062e30a3e4a3c4011b9ac22403a`), independently matched to the official NuGet SHA512 metadata; it also verifies the NuGet signature during the Windows build.
 
 In PowerShell (replace the example inputs):
 
@@ -107,6 +109,8 @@ In PowerShell (replace the example inputs):
   -WebView2Package C:\path\microsoft.web.webview2.1.0.3650.58.nupkg `
   -ZstdSharpPackage C:\path\zstdsharp.port.0.8.8.nupkg
 ```
+
+If GitHub is unreachable, supply `-UpstreamRepo` with an independently checked local Git repository containing the exact pinned Agent Speed commit; the build will fetch only that commit from the supplied local repository and verify it before patches.
 
 The target outputs are a candidate ZIP and `build-evidence.json` in the new output directory. The default path exercises the desktop smoke test on a separate extracted copy; `-BuildOnly` deliberately skips final native desktop acceptance. This packaging path requires separate native Windows validation and the exact artifact's dependency/redistribution review; we do not claim a public Windows installer or fresh desktop acceptance before those checks actually pass.
 

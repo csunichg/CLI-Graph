@@ -39,7 +39,12 @@ if [[ -e .git ]]; then
 fi
 mkdir -p upstream
 git init -q upstream/agent-speed
-git -C upstream/agent-speed -c credential.helper= fetch --no-tags --depth=1 https://github.com/zoefix/agent-speed.git "$upstream"
+upstream_source="https://github.com/zoefix/agent-speed.git"
+if [[ -n "${CLI_GRAPH_UPSTREAM_REPO:-}" ]]; then
+  upstream_source="$(cd "$CLI_GRAPH_UPSTREAM_REPO" && pwd -P)"
+  git -C "$upstream_source" rev-parse --git-dir >/dev/null
+fi
+git -C upstream/agent-speed -c credential.helper= fetch --no-tags --depth=1 "$upstream_source" "$upstream"
 git -C upstream/agent-speed checkout --detach FETCH_HEAD
 [[ "$(git -C upstream/agent-speed rev-parse HEAD)" == "$upstream" ]] || exit 1
 for patch in p3-linux-scoped-reader p5-linux-task-metadata; do

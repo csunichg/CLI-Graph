@@ -17,6 +17,7 @@ param(
   [Parameter(Mandatory=$true)][string]$WebView2Package,
   [Parameter(Mandatory=$true)][string]$ZstdSharpPackage,
   [ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ExpectedZstdSha256 = 'f6797192deebf4535f0601c2273e750da0c02062e30a3e4a3c4011b9ac22403a',
+  [string]$UpstreamRepo, # optional local, verified public Agent Speed Git checkout (offline)
   [string]$Dotnet = 'dotnet',
   [string]$Node = 'node',
   [string]$Python = 'python',
@@ -36,14 +37,16 @@ if ((Test-Path -LiteralPath $Work) -or $Work.Equals($Root,[StringComparison]::Or
 $RuntimeDir = (Resolve-Path -LiteralPath $RuntimeDir).Path
 $WebView2Package = (Resolve-Path -LiteralPath $WebView2Package).Path
 $ZstdSharpPackage = (Resolve-Path -LiteralPath $ZstdSharpPackage).Path
+if ($UpstreamRepo) { $UpstreamRepo = (Resolve-Path -LiteralPath $UpstreamRepo).Path }
 if ((SHA $WebView2Package) -ne '911a472128c82ac8baa0c486c23342cc9dd6e7dc50d754e676726642ca065c60') { throw 'WEBVIEW2_DIGEST_MISMATCH' }
 $ZstdPin='f6797192deebf4535f0601c2273e750da0c02062e30a3e4a3c4011b9ac22403a'
 if ($ExpectedZstdSha256.ToLowerInvariant() -ne $ZstdPin -or (SHA $ZstdSharpPackage) -ne $ZstdPin) { throw 'ZSTDSHARP_DIGEST_MISMATCH' }
 $Dotnet = (Get-Command $Dotnet -CommandType Application | Select-Object -First 1).Source
 $Node = (Get-Command $Node -CommandType Application | Select-Object -First 1).Source
 $Python = (Get-Command $Python -CommandType Application | Select-Object -First 1).Source
-$SdkVersion = (& $Dotnet --version).Trim()
-if ($LASTEXITCODE -or $SdkVersion -notmatch '^10\.') { throw '.NET 10 SDK required' }
+Push-Location $Root
+try { $SdkVersion = (& $Dotnet --version).Trim(); $SdkExit = $LASTEXITCODE } finally { Pop-Location }
+if ($SdkExit -or $SdkVersion -ne '10.0.405') { throw 'Pinned .NET 10.0.405 SDK required (see global.json)' }
 $NodeVersion = (& $Node --version).Trim()
 if ($LASTEXITCODE -or $NodeVersion -notmatch '^v24\.') { throw 'Node 24 required' }
 if ((& $Node -p 'process.platform + "-" + process.arch').Trim() -ne 'win32-x64' -or $LASTEXITCODE) { throw 'Windows x64 Node required' }
@@ -88,7 +91,8 @@ try {
   New-Item -ItemType Directory -Path $Upstream | Out-Null
   Run git @('-C',$Upstream,'init','--quiet')
   Run git @('-C',$Upstream,'config','core.autocrlf','false')
-  Run git @('-C',$Upstream,'-c','credential.helper=','fetch','--depth','1','https://github.com/zoefix/agent-speed.git',$Pinned)
+  $UpstreamSource = if ($UpstreamRepo) { $UpstreamRepo } else { 'https://github.com/zoefix/agent-speed.git' }
+  Run git @('-C',$Upstream,'-c','credential.helper=','fetch','--depth','1',$UpstreamSource,$Pinned)
   Run git @('-C',$Upstream,'checkout','--detach','FETCH_HEAD')
   if ((& git -C $Upstream rev-parse HEAD).Trim() -ne $Pinned) { throw 'UPSTREAM_COMMIT_MISMATCH' }
   Run git @('-C',$Upstream,'apply',(Join-Path $Root 'patches/agentspeed/p6-windows-scoped-task-metadata.patch'))
