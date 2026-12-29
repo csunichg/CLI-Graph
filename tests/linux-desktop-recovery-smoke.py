@@ -51,6 +51,8 @@ class LinuxRecovery(unittest.TestCase):
     def test_navigation_boundaries(self):
         o="http://127.0.0.1:12345"
         self.assertEqual(navigation(o,o+"/"),"local")
+        self.assertEqual(navigation(o,o+"/#demo"),"local")
+        self.assertEqual(navigation(o,o+"/#demo-malicious"),"deny")
         self.assertEqual(navigation(o,o+"/api/graph"),"deny")
         self.assertEqual(navigation(o,"https://evil.example",True,True),"deny")
     def test_paused_remembered_scope_and_strict_navigation(self):

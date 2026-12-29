@@ -731,3 +731,17 @@ main#workbenchMain:has(#page-overview:not([hidden])){padding:0;max-width:none}
 .activity-rail .receipt-attention{color:#a77506;background:var(--accent-wash);font-weight:700;gap:2px;font-size:13px}
 .activity-rail .receipt-attention[hidden],#emptyAction[hidden]{display:none}.activity-rail .receipt-attention b{font-size:17px}.activity-rail .receipt-attention small{font-size:10px}
 #emptyAction{pointer-events:auto;margin-top:8px;min-height:30px;font-size:12px;padding:5px 10px}
+
+/* Distinct persistent demo banner, even when navigating to other pages. */
+.demo-banner{padding:9px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--border);background:var(--panel);color:var(--text)}
+.demo-banner[hidden]{display:none}.demo-banner strong{display:block;color:var(--accent);font-size:13px}.demo-banner span{display:block;color:var(--muted);font-size:12px}.demo-actions{display:flex;gap:6px;flex-shrink:0}.demo-actions button{font-size:12px;padding:7px 10px}.consumer-welcome.guiding>#consumerDemo{display:none}
+body[data-demo="true"] #pauseMonitoring,body[data-demo="true"] #notifyToggle,body[data-demo="true"] #notifySettings,body[data-demo="true"] .quiet-option,body[data-demo="true"] #notifyStatus,body[data-demo="true"] #historyDetails,body[data-demo="true"] #clearDiagnostic,body[data-demo="true"] #exportDiagnostic,body[data-demo="true"] #emptyDemo{display:none!important}
+@media(max-width:520px){.demo-banner{align-items:flex-start;flex-direction:column;gap:8px;padding:10px 15px}}
+
+body[data-demo="true"]{--demo-height:58px}
+body[data-demo="true"] .demo-banner{position:sticky;top:calc(var(--titlebar) + 1px);z-index:9}
+body[data-demo="true"] .workbench{min-height:calc(100dvh - var(--titlebar) - var(--demo-height) - 1px)}
+body[data-demo="true"] .activity-rail{top:calc(var(--titlebar) + var(--demo-height) + 1px);height:calc(100dvh - var(--titlebar) - var(--demo-height) - 1px)}
+body[data-demo="true"] #page-overview:not([hidden]){height:calc(100dvh - var(--titlebar) - var(--demo-height) - 1px)}
+body[data-demo="true"] .receipt-flow-rows{max-height:290px}
+@media(max-width:680px){body[data-demo="true"] .activity-rail{top:auto;height:37px}body[data-demo="true"] #page-overview:not([hidden]){height:calc(100dvh - 95px - var(--demo-height));min-height:300px}body[data-demo="true"] .receipt-flow-rows{max-height:145px}}
