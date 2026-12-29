@@ -135,3 +135,15 @@ Use a fresh staging directory and regenerate indexes from the exact verified out
 ## 中文说明
 
 先准备 Git、Node.js 22+（已测试 Node 24）、Linux C++20 编译器或 Windows .NET 10 x64 SDK。按第 2 步克隆项目并固定上游代码，再按照第 3 步编译基础进程观察版本。点击“开始使用”才开启进程观察，默认不会读取私人会话或调用模型。第 4 步使用统一验证命令，自动隔离测试环境，均不需要任何付费模型。含高级会话组件及独立桌面安装包的构建仍需额外工具链和验证。
+
+## Separate process DLC release assets
+
+The bundled process rule index is the trust root for optional DSH, Kimi and MiniMax process observation modules. Full offline candidates keep the pinned descriptors beside the core. For an online slim candidate, an explicitly reviewed release preparation commit must set `modules/remote-process-release-v1.json` to the exact intended tag (for example a future `vX.Y.Z-preview`); ordinary source builds leave it null and never attempt remote downloads.
+
+Build the clean full candidate normally, then generate the separate assets **without uploading them**:
+
+```sh
+node scripts/export-process-dlc-assets.mjs <candidate-core> <new-output-dir> <linux-x64|win32-x64>
+```
+
+The exporter checks every descriptor against its packaged platform/version/size/digest and emits distinct platform-qualified filenames plus checksums. The curated core uses only `csunichg/CLI-Graph` release URLs for that pinned tag, with bounded verification and one allowed official GitHub asset redirect. Specify no URL or key in the UI. In the workbench's tool panel, when a local bundle is absent and a release is pinned, explicitly confirm **下载观测组件**; the downloaded descriptor remains disabled until separately enabled. Failed downloads never overwrite existing modules. To remove an installed module, pause and deselect it, then confirm **移除组件**. This does not uninstall the vendor CLI. The existing verified local import via platform-specific DLC script remains available. Native session companions are separately pinned and still use the existing local installation path; remote native-session packaging is a later step. No new release assets are published by the source workflow.

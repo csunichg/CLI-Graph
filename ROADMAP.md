@@ -28,6 +28,10 @@ CLI Graph must be usable without Codex installed, an OpenAI account, an API key,
 - [ ] **Safe credentials.** Prefer official vendor-managed sign-in/configuration. Guide key-based setup via the official provider, using its supported credential mechanism only; do not add keys to CLI Graph's storage, logs, diagnostic exports, arguments or network requests. If secure setup is unsupported, offer official manual instructions instead. Any live model connectivity test requires explicit permission and a clear usage warning.
 - [ ] **Acceptance.** Automated Windows and Linux fixture tests with no Codex binary, no OpenAI account and no vendor credentials: empty core/skip onboarding, DSH-only, Kimi-only and MiniMax-only selections, default bundled Codex, mixed adapters, disable/re-enable, adapter failure isolation, unknown usage, and safe offline startup. Verify through the actual desktop entry point, including fresh install and upgrade. Test bad hashes, incompatible packages, interrupted downloads and rollback, and ensure all model-free tests make no model requests. Live model tests are distinct and never required to open the workbench.
 
+## Competitive quality roadmap
+
+See [reference implementations and measurable acceptance priorities](docs/competitive-quality.md). Reuse audited, compatible upstream components where they improve the local-first cross-vendor workflow.
+
 ## Follow-up
 
 - Verify additional Windows and Linux desktop environments, missing system runtime, native notifications/file chooser and tray restoration.
