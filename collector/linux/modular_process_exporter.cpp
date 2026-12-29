@@ -13,6 +13,11 @@
 #include <set>
 #include <sstream>
 #include <thread>
+#include <fstream>
+#include <charconv>
+#include <array>
+#include <unistd.h>
+#include <limits>
 using namespace agentspeed;
 using namespace agentspeed::traffic;
 
@@ -66,6 +71,41 @@ static std::optional<Match> match(const Process& p,const std::vector<Rule>& rule
     if(ids.size()>1){ambiguous=true;return std::nullopt;}
     if(ids.empty())return std::nullopt;
     return *ids.begin();
+}
+// Read only the stat of an already classified target, verify its start tick
+// against the same process identity, and emit numeric counters only. Never
+// export comm/argv/path. A missing or reused PID leaves metrics unknown.
+struct Resources { std::int64_t clock_ms; std::optional<std::uint64_t> cpu, rss; };
+static std::optional<std::uint64_t> uint_field(const std::string& s){
+    std::uint64_t value=0;const auto r=std::from_chars(s.data(),s.data()+s.size(),value);
+    if(r.ec!=std::errc{}||r.ptr!=s.data()+s.size())return std::nullopt;
+    return value;
+}
+static std::optional<Resources> resources(const Process& p){
+    constexpr std::uint64_t max=9007199254740991ULL;
+    const long hz=::sysconf(_SC_CLK_TCK),page=::sysconf(_SC_PAGESIZE);
+    if(hz<=0||hz>1000000||page<=0)return std::nullopt;
+    std::ifstream file("/proc/"+std::to_string(p.pid)+"/stat",std::ios::binary);
+    if(!file)return std::nullopt;
+    std::array<char,4096> buffer{};file.read(buffer.data(),buffer.size());
+    const auto count=file.gcount();if(count<=0||count>=static_cast<std::streamsize>(buffer.size()))return std::nullopt;
+    std::string stat(buffer.data(),static_cast<std::size_t>(count));
+    const auto close=stat.rfind(')'),space=stat.find(' ');
+    if(close==std::string::npos||space==std::string::npos||close+2>=stat.size())return std::nullopt;
+    const auto pid=uint_field(stat.substr(0,space));
+    if(!pid||*pid!=static_cast<std::uint64_t>(p.pid))return std::nullopt;
+    std::istringstream fields(stat.substr(close+2));std::array<std::string,22> f;
+    for(auto& v:f)if(!(fields>>v))return std::nullopt;
+    const auto start=uint_field(f[19]);
+    if(!start||*start>max/1000||*start*1000/static_cast<std::uint64_t>(hz)!=static_cast<std::uint64_t>(p.start))return std::nullopt;
+    const auto user=uint_field(f[11]),system=uint_field(f[12]),pages=uint_field(f[21]);
+    Resources result{std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(),std::nullopt,std::nullopt};
+    if(user&&system&&*system<=max&&*user<=max-*system){
+        const auto ticks=*user+*system,h=static_cast<std::uint64_t>(hz);
+        if(ticks/h<=max/1000000){const auto value=ticks/h*1000000+(ticks%h)*1000000/h;if(value<=max)result.cpu=value;}
+    }
+    if(pages&&*pages<=max/static_cast<std::uint64_t>(page))result.rss=*pages*static_cast<std::uint64_t>(page);
+    return result;
 }
 int main(int argc,char**argv){
     int count=1;std::vector<Rule> rules;std::set<std::string> modules;
@@ -137,6 +177,11 @@ int main(int argc,char**argv){
               <<",\"harness\":"<<(t==targets.end()?"null":"\""+t->second.module+"\"")
               <<",\"role\":\""<<(t==targets.end()?"ancestor":"target")<<"\"";
             if(t!=targets.end()&&!t->second.role.empty())std::cout<<",\"runtime_role\":\""<<t->second.role<<"\"";
+            if(t!=targets.end())if(const auto r=resources(*p)){
+                std::cout<<",\"resource_sample\":{\"clock_ms\":"<<r->clock_ms
+                    <<",\"cpu_time_us\":"<<(r->cpu?std::to_string(*r->cpu):"null")
+                    <<",\"resident_bytes\":"<<(r->rss?std::to_string(*r->rss):"null")<<"}";
+            }
             std::cout<<"}";
         }
         std::cout<<"],\"exit_evidence\":[";sep=false;
