@@ -23,13 +23,13 @@ try{
  await ev("document.querySelector('[data-page=tasks]').click()");
  assert.equal(await ev("!document.querySelector('#page-tasks').hidden"),true);
  await client.report('dispatched',from);
- await wait("document.querySelectorAll('.receipt-edge.moving:not(.reverse)').length===1");
+ await wait("document.querySelectorAll('.receipt-row .receipt-edge.unconfirmed').length===1");assert.equal(await ev("document.querySelectorAll('.receipt-edge.moving').length"),0);
  assert.equal(await ev("document.querySelectorAll('.edge-flow').length"),0);
- await client.report('accepted',to);await client.report('waiting_approval',to);
+ await client.report('accepted',to);await wait("document.querySelectorAll('.receipt-row .receipt-edge.moving:not(.reverse)').length===1");await client.report('waiting_approval',to);
  await wait("document.querySelector('#receiptList').textContent.includes('等待审批')");
  await wait("document.querySelectorAll('.receipt-edge.moving').length===0");
  await client.report('approved',from);await client.report('started',to);await client.report('completed',to);await client.report('result_returned',to);
- await wait("document.querySelectorAll('.receipt-edge.moving.reverse').length===1");
+ await wait("document.querySelectorAll('.receipt-row .receipt-edge.moving.reverse').length===1");
  assert.equal(await ev("document.querySelector('#receiptEvents').children.length"),7);
  await ev("document.querySelector('#cliHelpDetails').open=true;document.querySelector('.cli-advanced').open=true;document.querySelector('.cli-download-line input').value='1.2.3';");
  await sleep(1300);assert.equal(await ev("document.querySelector('.cli-download-line input').value"),'1.2.3');
@@ -39,5 +39,5 @@ try{
  await wait("document.querySelector('#receiptState').textContent.includes('已暂停')");
  assert.equal(await ev("document.querySelectorAll('.receipt-edge.moving').length"),0);
  await ev("document.querySelector('#pauseMonitoring').click()");await wait("document.querySelectorAll('.receipt-row').length===0");
- console.log(JSON.stringify({actual_browser:true,dispatch_animation:true,return_reverse_animation:true,approval_wait_no_animation:true,process_edges_unchanged:true,input_survives_polling:true,narrow_no_overflow:true,pause_no_animation:true,resume_new_baseline:true,model_calls:0}));
+ console.log(JSON.stringify({actual_browser:true,dispatch_static_until_acceptance:true,return_reverse_animation:true,approval_wait_no_animation:true,process_edges_unchanged:true,input_survives_polling:true,narrow_no_overflow:true,pause_no_animation:true,resume_new_baseline:true,model_calls:0}));
 }finally{ws?.close();if(child&&child.exitCode===null){const done=once(child,'close');child.kill();await done;}await app.stop();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});}catch{}}

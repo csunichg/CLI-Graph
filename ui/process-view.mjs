@@ -166,3 +166,16 @@ export function routeEdgePaths(edges,positions){
   out.set(e.id,{d,points:best,fallback:false});
  }return out;
 }
+
+// Empty-state classification uses observable evidence, never infers a CLI is
+// uninstalled from a missing process. UI actions are explicit and reversible.
+export function graphEmptyState({paused=false,disconnected=false,replay=false,health='unknown',enabledAdapters=null,observedNodes=0,filteredNodes=0,cliCatalog=null}={}){
+ if(paused)return 'paused';
+ if(disconnected||health==='unavailable')return 'disconnected';
+ if(replay)return filteredNodes>0?'filtered':'replay';
+ if(enabledAdapters===0)return 'no_adapters';
+ if(filteredNodes>0)return 'filtered';
+ if(health!=='ready'&&health!=='degraded')return 'unavailable';
+ if(observedNodes===0&&Array.isArray(cliCatalog)&&cliCatalog.length>0&&cliCatalog.every(x=>x?.launcher_status==='launcher_not_found_on_path'))return 'no_tools';
+ return 'waiting';
+}

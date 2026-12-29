@@ -2,6 +2,16 @@
 
 CLI Graph's first public binary release is the [**v0.5.4-preview** portable desktop preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview). This page distinguishes exact-package tests, public reproducible checks and earlier engineering tests.
 
+## Published v0.6.0-preview evidence
+
+[Release v0.6.0-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.6.0-preview) points to [`e81fdd4`](https://github.com/csunichg/CLI-Graph/commit/e81fdd491143e7285b43d08390bb3d66ce55d82b).
+
+- [Source CI](https://github.com/csunichg/CLI-Graph/actions/runs/52563897303) and [package CI](https://github.com/csunichg/CLI-Graph/actions/runs/52563897324) passed, including 234 model-free JavaScript source and 12 Linux recovery checks.
+- Four exact full/slim candidate packages passed native Windows and Ubuntu 24.04 WSLg desktop smoke tests with isolated environments. Physical Linux desktop/tray hosts and other distributions were not independently accepted.
+- All 21 explicitly published assets were downloaded without authentication and matched the original byte sizes and SHA256 values, including four packages, twelve DLCs and five checksum lists. The published [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/SHA256SUMS.txt) identifies the twenty payloads and component inventories.
+- The exact Linux slim core installed all six Linux process/session DLCs from the public release using its pinned download and validation paths. They remained disabled; no vendor executable or model was invoked. Windows' six asset bytes were verified; actual online Windows installation was not part of this check.
+- These results verify distribution and model-free behavior, not real model connectivity, arbitrary vendor combinations, vendor subscription quotas or macOS.
+
 ## Published v0.5.4-preview evidence
 
 Release tag `v0.5.4-preview` points to [`7292b7bc`](https://github.com/csunichg/CLI-Graph/commit/7292b7bcade02b445df75633e3c07cda4f094d50).
@@ -56,4 +66,4 @@ The [official DSH headless documentation for 0.3.0-rc.5](https://github.com/deep
 - Broader provider compatibility and unresolved live model connectivity.
 - No macOS or ARM support claim.
 
-The [published preview assets](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview) are fresh reviewed archives, not the old private archives. See [Roadmap](ROADMAP.md) for follow-up.
+The [current published preview assets](https://github.com/csunichg/CLI-Graph/releases/tag/v0.6.0-preview) are exactly the reviewed archives, not the old private archives. See [Roadmap](ROADMAP.md) for follow-up.
