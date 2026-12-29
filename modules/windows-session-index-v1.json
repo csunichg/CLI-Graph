@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "channel": "private-windows-session-preview-pinned",
+  "platform": "win32-x64",
+  "builtin": {
+    "id": "codex",
+    "version": "0.2.7-dev",
+    "entrypoint": "GraphSession-codex.dll",
+    "files": [
+      {
+        "path": "GraphSession-codex.deps.json",
+        "size": 998,
+        "sha256": "eedb4ad9ac75f424afc0fdd03979b6172665dc692c2a126a53a1a7413eaa0a68"
+      },
+      {
+        "path": "GraphSession-codex.dll",
+        "size": 115712,
+        "sha256": "810339a66102a497a6de010e2c029bd4a432bc066927480a43ce9970fa25a9bb"
+      },
+      {
+        "path": "GraphSession-codex.runtimeconfig.json",
+        "size": 259,
+        "sha256": "f9bc8e9f0c46247078ed47309f19a7576b4b94e4300e9de0003917d6bd2d667a"
+      },
+      {
+        "path": "ZstdSharp.dll",
+        "size": 396800,
+        "sha256": "b285bb9f59928becb8e048bf2a75e872f6555f8773d7b72386a9f77f447f425c"
+      }
+    ]
+  },
+  "companions": [
+    {
+      "id": "dsh",
+      "version": "0.2.7-dev",
+      "entrypoint": "GraphSession-dsh.dll",
+      "files": [
+        {
+          "path": "AgentSpeed-MIT.txt",
+          "size": 1084,
+          "sha256": "0ec03626cfcfb827f4177ad25bfc66a672b00554cf74361e6afbed9e76aef65f"
+        },
+        {
+          "path": "GraphSession-dsh.deps.json",
+          "size": 992,
+          "sha256": "dde0cd6edd44094d6fb342990b1f514d7ae0dbdf3721204cdf1e55d70b1d76f1"
+        },
+        {
+          "path": "GraphSession-dsh.dll",
+          "size": 105984,
+          "sha256": "f265314fece9e452d48f4206a3b83b54fc2d0ba3dae9a08dc39a4eb25116f319"
+        },
+        {
+          "path": "GraphSession-dsh.runtimeconfig.json",
+          "size": 259,
+          "sha256": "f9bc8e9f0c46247078ed47309f19a7576b4b94e4300e9de0003917d6bd2d667a"
+        },
+        {
+          "path": "README.txt",
+          "size": 1455,
+          "sha256": "1beb299b211fca9927644b00846e532d6cde21d33e1229a38d8d74713d279f0a"
+        },
+        {
+          "path": "SHA256SUMS.txt",
+          "size": 688,
+          "sha256": "b5ca7db304e08ef20ba11759d90e2d46715899e8f70b329d3929de333e1ab984"
+        },
+        {
+          "path": "ZstdSharp-MIT.txt",
+          "size": 1074,
+          "sha256": "9a6a7216e532c4ee4f78881d31fb641c27148eb01b2d0e8e3235ffe9a70a662c"
+        },
+        {
+          "path": "ZstdSharp.dll",
+          "size": 396800,
+          "sha256": "b285bb9f59928becb8e048bf2a75e872f6555f8773d7b72386a9f77f447f425c"
+        },
+        {
+          "path": "manifest.json",
+          "size": 232,
+          "sha256": "90794c12d58720e57c687229bbeb1fa295bc7a3ad3aa38bc11b9be3830079bb2"
+        }
+      ]
+    },
+    {
+      "id": "kimi-code",
+      "version": "0.2.7-dev",
+      "entrypoint": "GraphSession-kimi-code.dll",
+      "files": [
+        {
+          "path": "AgentSpeed-MIT.txt",
+          "size": 1084,
+          "sha256": "0ec03626cfcfb827f4177ad25bfc66a672b00554cf74361e6afbed9e76aef65f"
+        },
+        {
+          "path": "GraphSession-kimi-code.deps.json",
+          "size": 438,
+          "sha256": "b0a4cb880d345edb91cdeb031e4445fe979202420c2ab7d5bf798c97457a3b8d"
+        },
+        {
+          "path": "GraphSession-kimi-code.dll",
+          "size": 101376,
+          "sha256": "e097e4a4f679da4c5a8d0962aa4c19f4025f7e814f235e0d178c8b59ba1006ab"
+        },
+        {
+          "path": "GraphSession-kimi-code.runtimeconfig.json",
+          "size": 259,
+          "sha256": "f9bc8e9f0c46247078ed47309f19a7576b4b94e4300e9de0003917d6bd2d667a"
+        },
+        {
+          "path": "README.txt",
+          "size": 1473,
+          "sha256": "f60295ad355a6920f352263bb11c1dd925c29a2f0bd850203a1826ff5b72da06"
+        },
+        {
+          "path": "SHA256SUMS.txt",
+          "size": 542,
+          "sha256": "a8c96c6f12c611e6f9153b383c426d759aea512b82eb5df3a9efdaa6afb65e2b"
+        },
+        {
+          "path": "manifest.json",
+          "size": 244,
+          "sha256": "3f7a70626b1f44f9b7d59ce331c9b54f2460795d88adf5c9525ce6de2ab28810"
+        }
+      ]
+    },
+    {
+      "id": "minimax-code",
+      "version": "0.2.7-dev",
+      "entrypoint": "GraphSession-minimax-code.dll",
+      "files": [
+        {
+          "path": "AgentSpeed-MIT.txt",
+          "size": 1084,
+          "sha256": "0ec03626cfcfb827f4177ad25bfc66a672b00554cf74361e6afbed9e76aef65f"
+        },
+        {
+          "path": "GraphSession-minimax-code.deps.json",
+          "size": 469,
+          "sha256": "16c6ab220b3895543124a6dcc066abac2256640a1e75a4d637e4d869194b300e"
+        },
+        {
+          "path": "GraphSession-minimax-code.dll",
+          "size": 114688,
+          "sha256": "37faa203a9b6096a58bea52a04b106650f612580558a4cbf274619a131634fc8"
+        },
+        {
+          "path": "GraphSession-minimax-code.runtimeconfig.json",
+          "size": 270,
+          "sha256": "256dda2706e1151bb95987b6b5be610bf68d64e058285b19e7e958222fc90414"
+        },
+        {
+          "path": "README.txt",
+          "size": 1482,
+          "sha256": "fa4d46500d4f9e7646055e348c7f055e0e0814d3aef46224ba02dc7842a7a9cf"
+        },
+        {
+          "path": "SHA256SUMS.txt",
+          "size": 551,
+          "sha256": "e2cfaced678742791da172a39dce0bd53b261e093d7a967f7ca06d9bc0ec95d7"
+        },
+        {
+          "path": "manifest.json",
+          "size": 250,
+          "sha256": "fd3f22b4e800c3e446f7d679c99aaab040b65e67c51258eab3b3cd8f34957487"
+        }
+      ]
+    }
+  ]
+}

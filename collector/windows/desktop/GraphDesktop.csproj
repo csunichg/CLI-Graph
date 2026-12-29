@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms>
+  <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>false</SelfContained><UseAppHost>true</UseAppHost>
+  <AssemblyName>CLI-Graph</AssemblyName><ApplicationIcon>CLI-Graph.ico</ApplicationIcon>
+  <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch><AppHostRelativeDotNet>core/tools/dotnet10</AppHostRelativeDotNet>
+  <NuGetAudit>false</NuGetAudit><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  <Version>0.5.3</Version><Description>CLI Graph local desktop workbench</Description>
+ </PropertyGroup>
+ <ItemGroup>
+  <PackageReference Include="Microsoft.Web.WebView2" Version="[1.0.3650.58]" GeneratePathProperty="true" ExcludeAssets="all" />
+  <!-- Native WinForms only: exclude unused WPF reference and non-x64 loaders. -->
+  <Reference Include="Microsoft.Web.WebView2.Core"><HintPath>$(PkgMicrosoft_Web_WebView2)/lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.Core.dll</HintPath><Private>true</Private></Reference>
+  <Reference Include="Microsoft.Web.WebView2.WinForms"><HintPath>$(PkgMicrosoft_Web_WebView2)/lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.WinForms.dll</HintPath><Private>true</Private></Reference>
+  <Content Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll"><Link>WebView2Loader.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory><CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory></Content>
+ </ItemGroup>
+</Project>

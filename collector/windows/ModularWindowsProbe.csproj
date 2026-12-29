@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AgentSpeedCore>../../upstream/agent-speed/windows/src/AgentSpeed.Core</AgentSpeedCore>
+  </PropertyGroup>
+  <!-- Only OS process reader + interop. No upstream session parser, network,
+       usage/quota, remote monitor, or vendor-specific assembly referenced. -->
+  <ItemGroup>
+    <Compile Include="ProcessContracts.cs;Program.cs;ProcessSampler.cs;SelfTest.cs" />
+    <Compile Include="$(AgentSpeedCore)/Traffic/Windows/ProcessReader.cs" Link="Upstream/ProcessReader.cs" />
+    <Compile Include="$(AgentSpeedCore)/Traffic/Windows/TrafficNative.cs" Link="Upstream/TrafficNative.cs" />
+  </ItemGroup>
+</Project>

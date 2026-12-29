@@ -1,0 +1,43 @@
+// Actual browser DOM check using only locally controlled metadata; no vendor or model.
+import {startGraphServer} from '../graph/local-http.mjs';import {PausableProvider} from '../collector/pausable-provider.mjs';import {createReceiptClient} from '../scripts/receipt-client.mjs';
+import {spawn} from 'node:child_process';import {once} from 'node:events';import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import assert from 'node:assert/strict';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const from='local-controller',to='local-worker',provider=new PausableProvider(()=>({start(){},stop(){},snapshot(){return {mode:process.platform==='win32'?'live_windows':'live_linux',timestamp_ms:Date.now(),process_streams:[],session_feed:{health:'disabled',nodes:[]}};}}));
+const app=await startGraphServer(provider,{receiptActors:[from,to]});
+const client=createReceiptClient({origin:app.origin,capability:app.receiptToken,from,to});
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'graph-receipt-browser-'));
+const exe=process.env.CLI_GRAPH_TEST_BROWSER||(process.platform==='win32'?path.join(process.env['ProgramFiles(x86)']||'C:/Program Files (x86)','Microsoft','Edge','Application','msedge.exe'):'/usr/bin/chromium');
+let child,ws;
+try{
+ child=spawn(exe,['--headless=new',...(process.platform==='linux'?['--no-sandbox','--disable-dev-shm-usage']:[]),'--disable-gpu','--disable-background-networking','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+ const file=path.join(profile,'DevToolsActivePort');for(let i=0;i<100&&!fs.existsSync(file);i++)await sleep(100);
+ const port=Number(fs.readFileSync(file,'utf8').split(/\r?\n/)[0]);assert.ok(port>0&&port<65536);
+ const pages=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);
+ await new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true});});
+ let seq=0;const pending=new Map();ws.addEventListener('message',e=>{const m=JSON.parse(e.data),p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
+ const cmd=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const ev=async expression=>(await cmd('Runtime.evaluate',{expression,returnByValue:true})).result.value;
+ const wait=async expr=>{for(let i=0;i<80;i++){if(await ev(expr))return;await sleep(100);}throw Error('DOM condition not met: '+expr);};
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});await cmd('Page.navigate',{url:app.url});
+ await wait("document.querySelector('#receiptState').textContent.includes('已启用')");
+ await ev("document.querySelector('[data-page=tasks]').click()");
+ assert.equal(await ev("!document.querySelector('#page-tasks').hidden"),true);
+ await client.report('dispatched',from);
+ await wait("document.querySelectorAll('.receipt-edge.moving:not(.reverse)').length===1");
+ assert.equal(await ev("document.querySelectorAll('.edge-flow').length"),0);
+ await client.report('accepted',to);await client.report('waiting_approval',to);
+ await wait("document.querySelector('#receiptList').textContent.includes('等待审批')");
+ await wait("document.querySelectorAll('.receipt-edge.moving').length===0");
+ await client.report('approved',from);await client.report('started',to);await client.report('completed',to);await client.report('result_returned',to);
+ await wait("document.querySelectorAll('.receipt-edge.moving.reverse').length===1");
+ assert.equal(await ev("document.querySelector('#receiptEvents').children.length"),7);
+ await ev("document.querySelector('#cliHelpDetails').open=true;document.querySelector('.cli-advanced').open=true;document.querySelector('.cli-download-line input').value='1.2.3';");
+ await sleep(1300);assert.equal(await ev("document.querySelector('.cli-download-line input').value"),'1.2.3');
+ await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});await wait("innerWidth===390");
+ assert.equal(await ev("document.documentElement.scrollWidth===document.documentElement.clientWidth"),true);
+ await ev("document.querySelector('#pauseMonitoring').click()");
+ await wait("document.querySelector('#receiptState').textContent.includes('已暂停')");
+ assert.equal(await ev("document.querySelectorAll('.receipt-edge.moving').length"),0);
+ await ev("document.querySelector('#pauseMonitoring').click()");await wait("document.querySelectorAll('.receipt-row').length===0");
+ console.log(JSON.stringify({actual_browser:true,dispatch_animation:true,return_reverse_animation:true,approval_wait_no_animation:true,process_edges_unchanged:true,input_survives_polling:true,narrow_no_overflow:true,pause_no_animation:true,resume_new_baseline:true,model_calls:0}));
+}finally{ws?.close();if(child&&child.exitCode===null){const done=once(child,'close');child.kill();await done;}await app.stop();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});}catch{}}

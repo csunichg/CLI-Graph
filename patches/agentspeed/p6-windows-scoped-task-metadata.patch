@@ -1,0 +1,249 @@
+diff --git a/windows/src/AgentSpeed.Core/AgentSpeed.Core.csproj b/windows/src/AgentSpeed.Core/AgentSpeed.Core.csproj
+index 17bf40a..8a9e89d 100644
+--- a/windows/src/AgentSpeed.Core/AgentSpeed.Core.csproj
++++ b/windows/src/AgentSpeed.Core/AgentSpeed.Core.csproj
+@@ -21,5 +21,6 @@
+   <ItemGroup>
+     <InternalsVisibleTo Include="AgentSpeed.Core.Tests" />
+     <InternalsVisibleTo Include="AgentSpeed.Probe" />
++    <InternalsVisibleTo Include="ModularWindowsSessionProbe" />
+   </ItemGroup>
+ </Project>
+diff --git a/windows/src/AgentSpeed.Core/Monitoring/MonitorCore+Modes.cs b/windows/src/AgentSpeed.Core/Monitoring/MonitorCore+Modes.cs
+index 8eaecb1..98d0e55 100644
+--- a/windows/src/AgentSpeed.Core/Monitoring/MonitorCore+Modes.cs
++++ b/windows/src/AgentSpeed.Core/Monitoring/MonitorCore+Modes.cs
+@@ -14,7 +14,7 @@ internal sealed partial class MonitorCore
+ 
+     /// <summary>An agent takes the config files of the root it is read under (METRICS 2.1 Configured values).</summary>
+     private ExecutionModes ConfiguredOf(TrackedFile tracked) =>
+-        _configured.Of(tracked.Parser.Source, tracked.Root.Path, tracked.Parser.AgentId, tracked.Parser.Model, ConfigFileOf(tracked.Root));
++        GraphOnly ? ExecutionModes.Empty : _configured.Of(tracked.Parser.Source, tracked.Root.Path, tracked.Parser.AgentId, tracked.Parser.Model, ConfigFileOf(tracked.Root));
+ 
+     /// <summary>
+     /// The config file a root's list entry names (METRICS 2.1): Gemini CLI's settings file, agy's own for an Orca session folder (4.8).
+@@ -29,7 +29,7 @@ internal sealed partial class MonitorCore
+     /// <summary>Checks the files; every agent a change touches is pushed again. True when a value changed.</summary>
+     private bool RefreshAgentContext()
+     {
+-        var changed = _configured.Refresh();
++        var changed = !GraphOnly && _configured.Refresh();
+         changed |= RefreshWorkBuddySessions();
+         foreach (var tracked in _files.Values)
+         {
+diff --git a/windows/src/AgentSpeed.Core/Monitoring/MonitorCore.cs b/windows/src/AgentSpeed.Core/Monitoring/MonitorCore.cs
+index 4f6d210..a4d7e66 100644
+--- a/windows/src/AgentSpeed.Core/Monitoring/MonitorCore.cs
++++ b/windows/src/AgentSpeed.Core/Monitoring/MonitorCore.cs
+@@ -200,6 +200,9 @@ internal sealed partial class MonitorCore : IDisposable
+         || _zcode?.Available == true || _openClaw?.Available == true || _hermes?.Available == true || _devin?.Available == true
+         || _qoder?.Available == true || _openBitFun?.Available == true || _minimaxCode?.Available == true;
+ 
++    internal bool GraphOnly { get; init; }
++    internal IEnumerable<TranscriptParser> GraphParsers => GraphOnly ? _files.Values.Select(f => f.Parser) : [];
++
+     public int TrackedFileCount => _files.Count;
+ 
+     /// <summary>Antigravity databases with an open connection (METRICS 5.4 caps them).</summary>
+@@ -1092,7 +1095,7 @@ internal sealed partial class MonitorCore : IDisposable
+             enabled ? today : TokenTotals.Zero,
+             enabled ? activeAgents : 0,
+             enabled ? liveEstimated : Rate.Zero)
+-        { ConfiguredModes = kind == SourceKind.Codex && path.Length > 0 ? _configured.Of(kind, path, string.Empty, null) : ExecutionModes.Empty };
++        { ConfiguredModes = !GraphOnly && kind == SourceKind.Codex && path.Length > 0 ? _configured.Of(kind, path, string.Empty, null) : ExecutionModes.Empty };
+     }
+ 
+     /// <summary>The first root whose database exists, else the first root, and whether any database exists (METRICS 2.1).</summary>
+@@ -1543,7 +1546,9 @@ internal sealed partial class MonitorCore : IDisposable
+ 
+     private TrackedFile NewTrackedFile(SourceRoot root, string path)
+     {
+-        return new TrackedFile(root, path, _deduper, CodexQuota);
++        var tracked = new TrackedFile(root, path, _deduper, CodexQuota);
++        tracked.Parser.GraphMetadataEnabled = GraphOnly && root.Family is (RootFamily.Codex or RootFamily.DeepSeek);
++        return tracked;
+     }
+ 
+     /// <summary>Re-resolves parent links over the engine's agents after any of them changed (METRICS 6.7).</summary>
+diff --git a/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs b/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs
+index cbf6a8d..6baf92b 100644
+--- a/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs
+@@ -88,6 +88,7 @@ internal struct CodexLine
+     public CodexInfoKind Info;
+     public bool HasTotal;
+     public bool HasLast;
++    public string? GraphTurnId;
+     public string? Recipient;
+     public string? Cwd;
+     public string? Model;
+@@ -227,6 +228,11 @@ internal static class CodexLineReader
+                 tools.ReadType(ref reader);
+                 JsonScan.SkipValue(ref reader);
+             }
++            else if (reader.ValueTextEquals("turn_id"u8))
++            {
++                reader.Read();
++                result.GraphTurnId = JsonScan.ReadString(ref reader);
++            }
+             else if (reader.ValueTextEquals("role"u8))
+             {
+                 reader.Read();
+diff --git a/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs b/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs
+index 3caaf66..f69b76d 100644
+--- a/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs
+@@ -195,6 +195,8 @@ internal sealed class CodexParser : TranscriptParser<CodexLine>
+             }
+         }
+ 
++        if (line.PayloadKind is CodexPayloadKind.TaskStarted or CodexPayloadKind.TaskComplete or CodexPayloadKind.TurnAborted)
++            RecordGraphTask(line.GraphTurnId, line.PayloadKind switch { CodexPayloadKind.TaskStarted => "started", CodexPayloadKind.TaskComplete => "completed", _ => "interrupted" }, ts);
+         switch (line.PayloadKind)
+         {
+             case CodexPayloadKind.TaskStarted or CodexPayloadKind.UserMessage:
+diff --git a/windows/src/AgentSpeed.Core/Parsing/DshLine.cs b/windows/src/AgentSpeed.Core/Parsing/DshLine.cs
+index 2e0fd70..0198483 100644
+--- a/windows/src/AgentSpeed.Core/Parsing/DshLine.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/DshLine.cs
+@@ -11,6 +11,7 @@ internal enum DshEventKind : byte
+     /// <summary>A session header: a <c>session</c> line or a snapshot's <c>header</c>.</summary>
+     Header,
+     RequestHeader,
++    TurnStart,
+     StepStart,
+     AssistantMessage,
+     TurnEnd,
+@@ -25,6 +26,8 @@ internal struct DshEvent
+ 
+     /// <summary><c>seq</c> as written (a JSON number's text), for keys of messages without an id.</summary>
+     public string? Seq;
++    public string? GraphTurn;
++    public bool GraphCompleted;
+ 
+     public string? Id;
+     public long CreatedMs;
+@@ -192,6 +195,7 @@ internal static class DshLineReader
+         {
+             TypeKind.Session => DshEventKind.Header,
+             TypeKind.RequestHeader => DshEventKind.RequestHeader,
++            TypeKind.TurnStart => DshEventKind.TurnStart,
+             TypeKind.StepStart => DshEventKind.StepStart,
+             TypeKind.AssistantMessage => DshEventKind.AssistantMessage,
+             TypeKind.TurnEnd => DshEventKind.TurnEnd,
+@@ -282,6 +286,8 @@ internal static class DshLineReader
+         facts.HasUsage = false;
+         facts.Usage = default;
+         facts.HasToolCall = false;
++        facts.GraphTurn = null;
++        facts.GraphCompleted = false;
+         if (reader.TokenType != JsonTokenType.StartObject)
+         {
+             JsonScan.SkipValue(ref reader);
+@@ -290,7 +296,28 @@ internal static class DshLineReader
+ 
+         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+         {
+-            if (reader.ValueTextEquals("header"u8))
++            if (reader.ValueTextEquals("turn"u8))
++            {
++                reader.Read();
++                facts.GraphTurn = reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var turn) && turn >= 0 ? turn.ToString(CultureInfo.InvariantCulture) : null;
++                JsonScan.SkipValue(ref reader);
++            }
++            else if (reader.ValueTextEquals("reason"u8))
++            {
++                reader.Read();
++                if (reader.TokenType == JsonTokenType.StartObject)
++                {
++                    while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
++                    {
++                        var kind = reader.ValueTextEquals("kind"u8);
++                        reader.Read();
++                        if (kind) facts.GraphCompleted = reader.TokenType == JsonTokenType.String && reader.ValueTextEquals("completed"u8);
++                        JsonScan.SkipValue(ref reader);
++                    }
++                }
++                else JsonScan.SkipValue(ref reader);
++            }
++            else if (reader.ValueTextEquals("header"u8))
+             {
+                 reader.Read();
+                 ReadHeaderConfig(ref reader, ref facts);
+@@ -539,6 +566,7 @@ internal static class DshLineReader
+     private static TypeKind ClassifyType(ref Utf8JsonReader reader) =>
+         reader.TokenType != JsonTokenType.String ? TypeKind.Other
+         : reader.ValueTextEquals("assistant/message"u8) ? TypeKind.AssistantMessage
++        : reader.ValueTextEquals("turn/start"u8) ? TypeKind.TurnStart
+         : reader.ValueTextEquals("step/start"u8) ? TypeKind.StepStart
+         : reader.ValueTextEquals("turn/end"u8) ? TypeKind.TurnEnd
+         : reader.ValueTextEquals("request/header"u8) ? TypeKind.RequestHeader
+@@ -555,6 +583,7 @@ internal static class DshLineReader
+         Snapshot,
+         Session,
+         RequestHeader,
++        TurnStart,
+         StepStart,
+         AssistantMessage,
+         TurnEnd,
+diff --git a/windows/src/AgentSpeed.Core/Parsing/DshParser.cs b/windows/src/AgentSpeed.Core/Parsing/DshParser.cs
+index 0417f5a..c58f899 100644
+--- a/windows/src/AgentSpeed.Core/Parsing/DshParser.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/DshParser.cs
+@@ -88,6 +88,8 @@ internal sealed class DshParser : TranscriptParser<DshLine>
+         }
+ 
+         Touch(ts);
++        if (item.Kind is DshEventKind.TurnStart or DshEventKind.StepStart or DshEventKind.TurnEnd)
++            RecordGraphTask(item.GraphTurn, item.Kind switch { DshEventKind.TurnStart => "started", DshEventKind.StepStart => "step_started", _ => item.GraphCompleted ? "completed" : "ended_unknown" }, ts);
+         switch (item.Kind)
+         {
+             case DshEventKind.RequestHeader:
+diff --git a/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs b/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs
+index 9858118..f372bb5 100644
+--- a/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs
+@@ -38,8 +38,24 @@ internal interface ILineBatch : ILineSink
+ }
+ 
+ /// <summary>Per-file state machine (METRICS 4). Not thread-safe.</summary>
++internal sealed record GraphTaskMarker(string TurnKey, string Kind, long TimestampMs, long SourceOrder);
++
+ internal abstract class TranscriptParser
+ {
++    internal bool GraphMetadataEnabled { get; set; }
++    internal string? GraphCwd { get; private set; }
++    private readonly Queue<GraphTaskMarker> _graphTasks = new();
++    private long _graphOrder;
++    internal IReadOnlyCollection<GraphTaskMarker> GraphTasks => _graphTasks;
++    internal bool GraphTruncated { get; private set; }
++    protected void RecordGraphTask(string? turn, string kind, long ts)
++    {
++        if (!GraphMetadataEnabled || string.IsNullOrEmpty(turn) || turn.Length > 128 || turn.Contains('\0') || ts <= 0) return;
++        if (_graphTasks.Any(x => x.TurnKey == turn && x.Kind == kind && x.TimestampMs == ts)) return;
++        if (_graphTasks.Count >= 800) { _graphTasks.Dequeue(); GraphTruncated = true; }
++        _graphTasks.Enqueue(new(turn, kind, ts, ++_graphOrder));
++    }
++
+     private AgentPhase _phase = AgentPhase.Idle;
+     private WorkLog? _work;
+     private bool _wholeFile;
+@@ -126,6 +142,10 @@ internal abstract class TranscriptParser
+     /// <summary>Clears all per-file state after truncation or identity change; the shared deduper is kept.</summary>
+     public virtual void Reset()
+     {
++        GraphCwd = null;
++        _graphTasks.Clear();
++        _graphOrder = 0;
++        GraphTruncated = false;
+         Source = InitialSource;
+         SourceDecided = false;
+         Project = null;
+@@ -194,6 +214,7 @@ internal abstract class TranscriptParser
+ 
+     protected void SetProjectFromCwd(string? cwd)
+     {
++        if (GraphMetadataEnabled && !string.IsNullOrEmpty(cwd) && cwd.Length <= 32768 && !cwd.Contains('\0')) GraphCwd = cwd;
+         if (cwd is null)
+         {
+             return;

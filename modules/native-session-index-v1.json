@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "channel": "private-native-session-preview-pinned",
+  "platform": "linux-x64",
+  "codex_builtin": {
+    "entrypoint": "build/codex-linux-session-adapter",
+    "sha256": "21cedaece19a4a941b17b646eddeb22c9caa45eca91a157ebadd59f63a83e17c",
+    "size": 350664
+  },
+  "companions": [
+    {
+      "id": "dsh",
+      "version": "0.2.3-dev",
+      "entrypoint": "bin/dsh-linux-session-adapter",
+      "files": [
+        {
+          "path": "README.txt",
+          "sha256": "62887132d70f50854d8e3377298f49d679398eb4ab899aa66bf95e837f80badb",
+          "size": 1944
+        },
+        {
+          "path": "SHA256SUMS.txt",
+          "sha256": "2022253669e562d597755cb43268fd29f071f002300ca1a953bee2c289598af3",
+          "size": 437
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "sha256": "d1120dc7216c523e508aec05830005a0e4b538875defeb947c13f3a457698529",
+          "size": 7655
+        },
+        {
+          "path": "bin/dsh-linux-session-adapter",
+          "sha256": "194dc2b75a623dda0ee4e7f6164b9c3e6ec6b709a4377c45d71ec148a5afe890",
+          "size": 365504
+        },
+        {
+          "path": "libraries/AgentSpeed-MIT.txt",
+          "sha256": "0ec03626cfcfb827f4177ad25bfc66a672b00554cf74361e6afbed9e76aef65f",
+          "size": 1084
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "5e770330d5c7d2df3a8b7a451067029874fcda730d07d1f96a73fdddf90bf427",
+          "size": 759
+        }
+      ]
+    },
+    {
+      "id": "kimi-code",
+      "version": "0.2.3-dev",
+      "entrypoint": "bin/kimi-code-linux-session-adapter",
+      "files": [
+        {
+          "path": "README.txt",
+          "sha256": "dc20a5acd21b99793bf217d7b3162246f36139e1589fc0d8d7e89fc4d08db8fa",
+          "size": 2113
+        },
+        {
+          "path": "SHA256SUMS.txt",
+          "sha256": "48778bafe32648d0f2bab47e29bd44523812218620c6158d6c1e20386c50f57d",
+          "size": 443
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "sha256": "d1120dc7216c523e508aec05830005a0e4b538875defeb947c13f3a457698529",
+          "size": 7655
+        },
+        {
+          "path": "bin/kimi-code-linux-session-adapter",
+          "sha256": "431eebe57a06895903a8036a4734e9c53d7d70be343b574a61b8dc5ba7e8626a",
+          "size": 381096
+        },
+        {
+          "path": "libraries/AgentSpeed-MIT.txt",
+          "sha256": "0ec03626cfcfb827f4177ad25bfc66a672b00554cf74361e6afbed9e76aef65f",
+          "size": 1084
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "8e72d9a1556567d99aa299c80bb7543420a6957bea1e3f62db96b736d7ff7f7d",
+          "size": 725
+        }
+      ]
+    },
+    {
+      "id": "minimax-code",
+      "version": "0.2.3-dev",
+      "entrypoint": "bin/minimax-code-linux-session-adapter",
+      "files": [
+        {
+          "path": "README.txt",
+          "sha256": "2c10e549a31bb7c4746fe4fba223fa6a0948ee3f383337e2c57dce292981de79",
+          "size": 1951
+        },
+        {
+          "path": "SHA256SUMS.txt",
+          "sha256": "721d427c5b7800224af6e08c5220b5a36d8e34cfc2d6cc54e80f5faf4c5a5988",
+          "size": 446
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "sha256": "d1120dc7216c523e508aec05830005a0e4b538875defeb947c13f3a457698529",
+          "size": 7655
+        },
+        {
+          "path": "bin/minimax-code-linux-session-adapter",
+          "sha256": "3d22fea81ef44cfcaa17ee49aa2f62eea1087966cf341dcb2ed7250958cd7871",
+          "size": 335488
+        },
+        {
+          "path": "libraries/AgentSpeed-MIT.txt",
+          "sha256": "0ec03626cfcfb827f4177ad25bfc66a672b00554cf74361e6afbed9e76aef65f",
+          "size": 1084
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "480d80dbad1d940c69347948fdfcffcf394da78815f32f9422af1de479992902",
+          "size": 737
+        }
+      ]
+    }
+  ]
+}

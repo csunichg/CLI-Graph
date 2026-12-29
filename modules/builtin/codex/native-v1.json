@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "module_id": "codex",
+  "executable_basenames": [
+    "codex",
+    "codex-x86_64-unknown-linux-gnu",
+    "codex-x86_64-unknown-linux-musl",
+    "codex-aarch64-unknown-linux-gnu",
+    "codex-aarch64-unknown-linux-musl"
+  ]
+}

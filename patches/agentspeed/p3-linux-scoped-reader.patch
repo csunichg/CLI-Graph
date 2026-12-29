@@ -1,0 +1,125 @@
+diff --git a/linux/core/include/agentspeed/traffic_linux.hpp b/linux/core/include/agentspeed/traffic_linux.hpp
+index 693ee827..307ecee7 100644
+--- a/linux/core/include/agentspeed/traffic_linux.hpp
++++ b/linux/core/include/agentspeed/traffic_linux.hpp
+@@ -26,6 +26,16 @@ public:
+     ProcessReader();
+     // Every process of the current user; arguments and paths are read once per identity.
+     std::vector<Process> read();
++    // Local graph probe: current-user identities; no cwd/open files, and argv
++    // is read only for a candidate JS runtime's initial script selector.
++    struct ScopedRead {
++        std::vector<Process> processes;
++        bool available = false;
++        bool nativeComplete = false;
++        bool classificationDegraded = false;
++    };
++    ScopedRead readScoped(bool classify);
++
+     // Refreshes the open files of the given processes (agent processes, for 10.6 evidence).
+     void refreshOpenFiles(std::vector<Process>& processes, const std::set<Key>& wanted);
+ 
+diff --git a/linux/core/src/traffic_linux.cpp b/linux/core/src/traffic_linux.cpp
+index 316446d2..56d43688 100644
+--- a/linux/core/src/traffic_linux.cpp
++++ b/linux/core/src/traffic_linux.cpp
+@@ -12,6 +12,7 @@
+ #include <unistd.h>
+ 
+ #include <algorithm>
++#include <cerrno>
+ #include <cstring>
+ #include <fstream>
+ #include <sstream>
+@@ -58,11 +59,11 @@ std::optional<std::pair<std::int64_t, std::int64_t>> statFields(const std::strin
+     std::istringstream fields(stat.substr(close + 2));
+     std::string state;
+     std::int64_t ppid = 0;
+-    fields >> state >> ppid;
++    if (!(fields >> state >> ppid)) return std::nullopt;
+     std::string skip;
+-    for (int i = 0; i < 17; ++i) fields >> skip;  // fields 5 … 21
++    for (int i = 0; i < 17; ++i) if (!(fields >> skip)) return std::nullopt;  // fields 5 … 21
+     std::uint64_t startTicks = 0;
+-    fields >> startTicks;
++    if (!(fields >> startTicks) || startTicks == 0) return std::nullopt;
+     return std::pair{ppid, static_cast<std::int64_t>(startTicks * 1000 / static_cast<std::uint64_t>(ticksPerSecond))};
+ }
+ 
+@@ -211,6 +212,76 @@ std::vector<Process> ProcessReader::read() {
+     return out;
+ }
+ 
++ProcessReader::ScopedRead ProcessReader::readScoped(bool classify) {
++    ScopedRead result;
++    DIR* proc = ::opendir("/proc");
++    if (!proc) return result;
++    result.available = true;
++    result.nativeComplete = true;
++    Env env;
++    while (true) {
++        errno = 0;
++        const dirent* entry = ::readdir(proc);
++        if (!entry) {
++            if (errno != 0) result.nativeComplete = false;
++            break;
++        }
++        if (!isNumber(entry->d_name)) continue;
++        const std::string base = std::string("/proc/") + entry->d_name;
++        struct stat st {};
++        if (::stat(base.c_str(), &st) != 0) {
++            // A process that raced out of the listing (or could not be stat'ed)
++            // is not proof of disappearance. Suppress retirement this tick.
++            result.nativeComplete = false;
++            continue;
++        }
++        if (st.st_uid != uid_) continue;
++        const auto fields = statFields(readFile(base + "/stat"), ticksPerSecond_);
++        if (!fields) { result.nativeComplete = false; continue; }
++        Process p;
++        p.pid = std::stoll(entry->d_name);
++        p.ppid = fields->first;
++        p.start = fields->second;
++        if (classify) {
++            p.exe = readLink(base + "/exe");
++            if (p.exe.empty()) result.classificationDegraded = true;
++            const auto name = env.name(p.exe);
++            if (name == "node" || name == "nodejs" || name == "bun" || name == "deno") {
++                // Use upstream matchSource, but retain only argv[0] and the
++                // initial non-option script selector, never subsequent prompts.
++                std::ifstream in(base + "/cmdline", std::ios::binary);
++                std::string first, script;
++                auto readField = [&](std::string& field) {
++                    char c;
++                    while (field.size() < 4096 && in.get(c)) {
++                        if (c == '\0') return true;
++                        field.push_back(c);
++                    }
++                    return false;
++                };
++                if (!readField(first) || !readField(script)) result.classificationDegraded = true;
++                else {
++                    if (script == "--") { script.clear(); if (!readField(script)) result.classificationDegraded = true; }
++                    if (!script.empty() && script.front() != '-') p.args = {std::move(first), std::move(script)};
++                    else result.classificationDegraded = true;
++                }
++            }
++            // Process might have exited or the PID might have been recycled while
++            // reading path/selector. Do not attribute the replacement to the old ID.
++            const auto again = statFields(readFile(base + "/stat"), ticksPerSecond_);
++            if (!again || again->second != p.start) {
++                result.nativeComplete = false;
++                result.classificationDegraded = true;
++                continue;
++            }
++            p.ppid = again->first;
++        }
++        result.processes.push_back(std::move(p));
++    }
++    ::closedir(proc);
++    return result;
++}
++
+ void ProcessReader::refreshOpenFiles(std::vector<Process>& processes, const std::set<Key>& wanted) {
+     for (auto& p : processes) {
+         if (!wanted.contains({p.pid, p.start})) continue;

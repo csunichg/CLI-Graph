@@ -1,0 +1,36 @@
+diff --git a/linux/core/src/minimax_message.cpp b/linux/core/src/minimax_message.cpp
+index f8f4ffd..d6a9223 100644
+--- a/linux/core/src/minimax_message.cpp
++++ b/linux/core/src/minimax_message.cpp
+@@ -60,8 +60,10 @@ void readTools(Message& message, const json::Value& tools) {
+         if (review) continue;
+         const auto parent = element["parent_tool_call_id"];
+         call.hasParent = parent.valid() && !parent.isNull();
++#ifndef CLI_GRAPH_ISOLATED_MINIMAX
+         const auto args = element["tool_call_args"];
+         call.digest = work::inputDigest(args.isString() ? args : json::Value());
++#endif
+         if (const auto status = element["tool_call_status"].number(); status && (*status == 2 || *status == 3)) {
+             call.done = true;
+             call.failed = *status == 3;
+diff --git a/linux/core/src/minimax_paths.cpp b/linux/core/src/minimax_paths.cpp
+index b9f3f97..66f9b22 100644
+--- a/linux/core/src/minimax_paths.cpp
++++ b/linux/core/src/minimax_paths.cpp
+@@ -10,6 +10,7 @@
+ // METRICS 2, 4.24 Roots and discovery: the data folder, the profile folders and the user locations of MiniMax Code.
+ namespace agentspeed::minimax {
+ 
++#ifndef CLI_GRAPH_ISOLATED_MINIMAX
+ namespace {
+ 
+ constexpr std::string_view kProfilePrefix = ".minimax-";
+@@ -120,6 +121,8 @@ std::string displayRoot(const std::vector<Root>& roots) {
+     return roots.empty() ? std::string() : roots.front().path;
+ }
+ 
++#endif // CLI_GRAPH_ISOLATED_MINIMAX
++
+ std::pair<std::optional<std::string>, std::optional<std::string>> splitModel(const std::optional<std::string>& raw) {
+     if (!raw || !text::hasVisibleText(*raw)) return {std::nullopt, std::nullopt};
+     auto value = text::strip(*raw);

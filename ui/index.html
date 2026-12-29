@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>CLI Graph · 智能体关系图</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<dialog id="consumerWelcome" class="consumer-welcome" aria-labelledby="consumerWelcomeTitle">
+ <div class="welcome-mark" aria-hidden="true"><svg width="45" height="45" viewBox="0 0 64 64" aria-hidden="true"><path class="mark-link mark-link-one" d="M12 14L39 32" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path class="mark-link mark-link-two" d="M39 32L12 50" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle class="mark-node mark-node-one" cx="12" cy="14" r="8" fill="currentColor"/><circle class="mark-node mark-node-two" cx="39" cy="32" r="8.5" fill="currentColor"/><circle class="mark-node mark-node-three" cx="12" cy="50" r="8" fill="currentColor"/><path class="mark-cursor" d="M39 50H56" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></div>
+ <p class="eyebrow">CLI GRAPH / 欢迎使用</p><h1 id="consumerWelcomeTitle">让我们开始吧。</h1>
+ <p class="welcome-subtitle">在一个工作台上，只读查看本机的 AI 工具和活动。</p>
+ <button id="consumerStart" type="button" class="consumer-primary" autofocus>开始使用 <span aria-hidden="true">→</span></button>
+ <p id="consumerWelcomeStatus" class="welcome-status" role="status"></p>
+ <div id="consumerLaunchAnimation" class="consumer-launch-animation" hidden role="status" aria-label="正在进入工作台"><svg class="launch-logo" width="124" height="124" viewBox="0 0 64 64" aria-hidden="true"><path class="mark-link mark-link-one" d="M12 14L39 32" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path class="mark-link mark-link-two" d="M39 32L12 50" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle class="mark-node mark-node-one" cx="12" cy="14" r="8" fill="currentColor"/><circle class="mark-node mark-node-two" cx="39" cy="32" r="8.5" fill="currentColor"/><circle class="mark-node mark-node-three" cx="12" cy="50" r="8" fill="currentColor"/><path class="mark-cursor" d="M39 50H56" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg><strong>CLI Graph</strong></div>
+ <details id="consumerWelcomeDetails" class="welcome-details">
+  <summary>使用说明</summary>
+  <div class="welcome-feature"><span>01</span><div><strong>自动找到本机工具</strong><p>只读检查已有 CLI 和可用的本地观测模块。</p></div></div>
+  <div class="welcome-feature"><span>02</span><div><strong>缺少的工具，按需安装</strong><p>进入图谱后选择官方 CLI，确认后才独立下载、安装。</p></div></div>
+  <div class="welcome-feature"><span>03</span><div><strong>你的数据留在本机</strong><p>默认不读取私有会话、不保存历史，也不替你调用模型。</p></div></div>
+ </details>
+</dialog>
+<header class="top">
+  <div class="nav-inner">
+    <a class="brand" href="/" aria-label="CLI Graph 首页">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path class="mark-link mark-link-one" d="M12 14L39 32" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path class="mark-link mark-link-two" d="M39 32L12 50" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle class="mark-node mark-node-one" cx="12" cy="14" r="8" fill="currentColor"/><circle class="mark-node mark-node-two" cx="39" cy="32" r="8.5" fill="currentColor"/><circle class="mark-node mark-node-three" cx="12" cy="50" r="8" fill="currentColor"/><path class="mark-cursor" d="M39 50H56" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
+      <span>CLI Graph</span>
+    </a>
+
+    <div class="top-right"><div class="status-stack"><span id="mode" class="badge neutral">初始化</span><span id="connection" class="badge neutral">等待采集</span></div><button id="pauseMonitoring" disabled title="当前观察模式暂不支持暂停">暂停监控</button><span class="local-label"><i></i>本地工作区</span><button id="themeToggle" class="theme-button" aria-label="切换明暗主题" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span id="themeLabel">深色</span></button></div>
+  </div>
+</header>
+<div class="workbench"><aside class="activity-rail"><nav class="side-navigation" aria-label="功能导航"><button class="nav-link" type="button" data-page="overview" aria-controls="page-overview" aria-current="page" title="图谱" aria-label="图谱"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>图谱</span></button>
+<button class="nav-link" type="button" data-page="tasks" aria-controls="page-tasks" title="任务" aria-label="任务"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16"/><circle cx="18" cy="12" r="2"/></svg><span>任务</span></button>
+<button class="nav-link" type="button" data-page="sessions" aria-controls="page-sessions" title="用量" aria-label="用量"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11m5 9V4m6 16v-6m5 6V8"/></svg><span>用量</span></button>
+<button class="nav-link" type="button" data-page="tools" aria-controls="page-tools" title="扩展" aria-label="扩展"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg><span>扩展</span></button>
+<button class="nav-link" type="button" data-page="diagnostics" aria-controls="page-diagnostics" title="日志" aria-label="日志"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h4"/></svg><span>日志</span></button>
+</nav></aside><main id="workbenchMain" tabindex="-1"><section id="page-overview" class="workbench-page" data-workbench-page="overview"><div class="graph-page-top"><h1 class="sr-only" tabindex="-1">关系图</h1><section class="overview" aria-label="工作区概览">
+    <div class="metric"><span>进程</span><strong id="processCount">–</strong></div>
+    <div class="metric"><span>关系</span><strong id="edgeCount">–</strong></div>
+    <div class="metric"><span>会话</span><strong id="sessionCount">–</strong></div>
+    <div class="metric usage-metric"><span>Token</span><strong id="usageTotal">–</strong><small id="usageFreshness" hidden>上次</small></div>
+  </section><button id="monitorModeOpen" class="monitor-mode-open" type="button" hidden>基础监控</button><details id="metricDetails" class="disclosure metric-details"><summary>详情</summary><div class="metric-notes"><p id="processBreakdown">等待采集</p><p>关系仅代表系统启动关系；会话与运行节点尚未绑定。</p><p id="usageNote">等待可核验的用量信息</p><details id="recentDetails" class="disclosure"><summary>近期活动</summary><div id="recentActivity" class="activity-preview"><p class="muted">等待可核实的活动记录。</p></div><button type="button" data-jump="tasks" class="text-button">全部任务 →</button></details><details id="sidebarToolDetails" class="sidebar-section disclosure"><summary class="sidebar-kicker">观测工具</summary><div id="sidebarTools" class="sidebar-tools"><p class="muted">等待采集</p></div></details><details class="disclosure" id="sidebarHealthDetails"><summary>状态与隐私</summary><div class="sidebar-health"><span class="sidebar-kicker">采集健康</span><strong id="healthLabel">–</strong><small id="healthNote">等待首个快照</small></div><p class="sidebar-privacy"><span class="privacy-dot"></span>本机观察 · 不调用模型<br>会话及历史默认关闭</p></details></div></details></div>
+  <div class="notice" id="notice" role="status">启动关系已由系统进程信息核实，不代表正在分发任务。</div>
+  <div class="workspace">
+    <section class="panel graph-panel" aria-label="进程关系图">
+      <div class="toolbar compact-graph-toolbar"><span id="graphViewMode" class="sr-only"></span><details id="graphViewDetails" class="disclosure graph-view-details"><summary>筛选</summary><div class="filter-popover"><div class="vendor-filters">
+        <label class="vendor"><input type="checkbox" value="codex" checked><i class="codex"></i>Codex</label>
+        <label class="vendor"><input type="checkbox" value="kimi-code" checked><i class="kimi"></i>Kimi</label>
+        <label class="vendor"><input type="checkbox" value="minimax-code" checked><i class="mini"></i>MiniMax</label>
+      </div><div class="view-filters">
+        <label class="vendor view-filter"><input id="rawProcesses" type="checkbox">显示辅助进程</label>
+        <label class="history view-filter"><input id="history" type="checkbox">显示历史与离线节点</label>
+      </div></div></details></div>
+      <section id="consumerTools" class="consumer-tools" hidden aria-label="接入工具">
+       <div class="consumer-tools-heading"><button id="consumerToolsToggle" type="button" aria-expanded="false" aria-controls="consumerToolCards">＋ 接入工具</button></div>
+       <div id="consumerToolCards" class="consumer-tool-cards" hidden></div>
+       <p id="consumerSetupStatus" role="status" aria-live="polite" class="consumer-status">等待检查。</p>
+      </section>
+      <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="img" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong>等待工具运行</strong><p>启动 CLI 后，节点会自动出现。</p></div></div></div>
+      <div class="canvas-bottom"><details id="graphLegendDetails" class="disclosure"><summary>图例</summary><div class="legend"><span><i class="line solid"></i>已确认的启动关系</span><span><i class="line dashed"></i>暂未确认 / 已退出</span><span><i class="line flow"></i>新确认的启动关系（非任务传输）</span></div></details><span class="legend-help" id="scrollHint">自动适应 · 点击节点或连线查看证据</span></div>
+    </section>
+    <aside class="panel inspector"><details id="inspectorDetails" class="disclosure">
+      <summary class="panel-head"><h2>证据检查</h2><span aria-hidden="true" class="inspector-close">×</span></summary>
+      <div id="detail" class="details"><p>点击图谱中的节点或连线，查看进程身份及关系证据。</p></div>
+      <div class="aside-divider"></div>
+      <details id="sourceDetails" class="disclosure"><summary class="subhead">数据源状态</summary><div id="sources" class="sources"></div></details>
+      <p class="caption">启动关系不等于任务分发。</p></details>
+    </aside>
+  </div></section><section id="page-tasks" class="workbench-page" data-workbench-page="tasks" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / TASKS</div><h1 tabindex="-1">任务与回执</h1><p>查看真实记录的任务状态与独立编排器回执，不将启动关系当成任务分发。</p><button class="monitor-mode-open monitor-mode-page" type="button" hidden>基础监控</button></div><section class="panel task-panel">
+    <div class="panel-head"><div><div class="section-kicker">TASKS &amp; TIMELINE</div><h2>任务与时间轴</h2><p id="taskSummary">等待可核实的任务记录</p></div><span id="taskConnection" class="badge neutral">未知</span></div>
+    <div class="task-toolbar" aria-label="任务筛选">
+      <label>工作区<select id="projectFilter"><option value="all">全部工作区</option><option value="unknown">未分组</option></select></label>
+      <label>状态<select id="taskStateFilter"><option value="all">全部状态</option><option value="running">执行中</option><option value="waiting_approval">等待审批</option><option value="completed">已完成</option><option value="failed">失败</option><option value="interrupted">已中断</option><option value="ended_unknown">结果未知</option></select></label>
+      <button id="freezeTimeline" disabled>冻结时间轴</button><button id="resumeTimeline" disabled>回到实时</button><button id="clearTaskFilter" hidden>清除任务选择</button><button id="notifyToggle" type="button">本机通知：关闭</button><label class="quiet-option"><input id="notifyQuiet" type="checkbox" disabled>勿扰</label><span id="notifyStatus" class="muted">页面开启时可用 · 只提醒重要任务状态</span>
+    </div>
+    <details id="notifySettings" class="notification-settings">
+      <summary>通知范围与勿扰时段</summary>
+      <div class="task-toolbar">
+        <label>工具<select id="notifyModule"><option value="all">全部工具</option></select></label>
+        <label>当前工作区<select id="notifyProject"><option value="all">全部工作区</option></select></label>
+        <label>任务<select id="notifyTask"><option value="all">全部任务</option></select></label>
+      </div>
+      <div class="task-toolbar">
+        <label class="quiet-option"><input type="checkbox" class="notify-topic" value="waiting_approval" checked>等待审批</label>
+        <label class="quiet-option"><input type="checkbox" class="notify-topic" value="failed" checked>任务失败</label>
+        <label class="quiet-option"><input type="checkbox" class="notify-topic" value="completed" checked>任务结束</label>
+        <label class="quiet-option"><input type="checkbox" class="notify-topic" value="connection">连接持续中断</label>
+        <label class="quiet-option"><input id="notifyQuietHours" type="checkbox">定时勿扰</label>
+        <label>开始<input id="notifyQuietStart" type="time" value="22:00"></label>
+        <label>结束<input id="notifyQuietEnd" type="time" value="08:00"></label>
+        <span id="notifySettingsStatus" class="muted" role="status">本机时间 · 不补发勿扰期间的旧事件</span>
+      </div>
+    </details>
+    <div id="projectAliasPanel" class="project-alias-panel" hidden>
+      <span id="projectAliasScope" class="muted"></span>
+      <div id="projectAliasEditor" class="project-alias-editor" hidden><label for="projectAliasInput">本机别名</label><input id="projectAliasInput" type="text" maxlength="40" autocomplete="off" placeholder="例如：我的游戏"><button id="projectAliasSave" type="button">保存别名</button><button id="projectAliasClear" type="button">清除别名</button></div>
+      <span id="projectAliasStatus" role="status" class="muted"></span>
+    </div>
+    <div id="timelineControls" class="timeline-controls" hidden><label>查看时间 <input id="timelineSlider" type="range" min="0" max="0" value="0"><output id="timelineAt">—</output></label><p class="caption">冻结只暂停查看，采集仍在继续；历史不推断当前工作区或任务传输。</p></div>
+    <div id="taskList" class="task-list"><p class="muted">暂未连接任务数据源。</p></div>
+    <div class="aside-divider"></div>
+    <details id="taskTimelineDetails" class="disclosure"><summary class="subhead"><h3>已记录的时间轴</h3><span id="timelineMode">实时观察</span></summary>
+    <div id="taskTimeline" class="task-timeline"><p class="muted">暂无可核实的任务事件。</p></div>
+    <div id="sessionLineage" class="session-lineage" hidden></div></details>
+    <details id="historyDetails" class="diagnostics-panel">
+      <summary class="subhead"><h3>匿名历史与导出（独立于实时）</h3><span id="archiveStatus">默认仅内存</span></summary>
+      <div class="task-toolbar">
+        <label>保留期<select id="archiveDays"><option value="1">1 天</option><option value="7" selected>7 天</option><option value="30">30 天</option></select></label>
+        <button id="archiveEnable">启用本地保留</button><button id="archiveDisable" disabled>停止保留</button>
+        <button id="archiveRefresh">查看匿名历史</button><label>事件来源<select id="archiveSource"><option value="all">全部</option><option value="runtime_metadata">CLI 记录</option><option value="orchestrator_report">编排器回执</option><option value="diagnostic">诊断</option></select></label>
+        <button id="archiveExport" disabled>导出预览</button><button id="archiveClear" disabled>清空本地历史</button>
+      </div>
+      <p class="caption log-actions" id="archiveMessage" aria-live="polite">关闭时不读取或写入历史文件。启用后会保留新匿名事件（已有内存记录不补存）；停止保留不会删除已有历史。无原始内容、路径或密钥，历史不触发动画或通知。</p>
+      <div id="archiveRows" class="task-timeline"><p class="muted">点击查看，预览筛选的最多 100 条事件后可导出。</p></div>
+    </details>
+  </section>
+  <section class="panel session-panel" id="receiptPanel">
+    <div class="panel-head"><div><div class="section-kicker">TASK TRANSFERS</div><h2>任务传递记录</h2><p id="receiptSummary">等待明确的编排器回执；不从启动关系猜测任务</p></div><span id="receiptState" class="badge neutral">未启用</span></div>
+    <div id="receiptList" class="receipt-list"><p class="muted">启动时选择 --receipts 才会接收本机编排器回执。</p></div>
+    <button id="clearReceiptFilter" hidden>清除任务选择</button><details id="receiptEventDetails" class="disclosure"><summary class="subhead"><h3>最近传递事件</h3><span>与进程图分开显示</span></summary><div id="receiptEvents" class="task-timeline"><p class="muted">暂无回执。</p></div></details>
+  </section>
+  </section><section id="page-sessions" class="workbench-page" data-workbench-page="sessions" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / USAGE</div><h1 tabindex="-1">会话与用量</h1><p>按工具、工作区、匿名会话或时间查看已观察的数据。</p><button class="monitor-mode-open monitor-mode-page" type="button" hidden>基础监控</button></div><section class="panel session-panel usage-details-panel">
+    <details id="usageDetails" open><summary class="panel-head"><div><div class="section-kicker">TOKEN USAGE</div><h2>Token 用量明细</h2><p>已观察的输入、输出及缓存，非订阅额度</p></div><span class="layout-badge">点击展开</span></summary>
+      <div class="task-toolbar"><label>按<select id="usageGroup"><option value="module">工具</option><option value="task">有证据的任务</option><option value="session">会话</option><option value="workspace">当前工作区的会话</option><option value="model">模型（匿名编号）</option><option value="time">时间范围</option></select></label><span id="usageGroupHint" class="muted"></span></div>
+      <div id="usageDetailRows" class="usage-detail-rows"></div>
+      <details id="usageExplanation" class="disclosure usage-explanation"><summary>统计口径</summary><p class="caption">总用量只加输入和输出，缓存、推理是分项。没有记录时显示未知而非零。当前工作区归组不代表过去的任务归属。</p></details>
+    </details>
+  </section>
+  <section class="panel session-panel">
+    <div class="panel-head"><div><div class="section-kicker">SESSIONS</div><h2>可见会话</h2><p>只显示可确认的会话信息，不猜测会话属于哪个进程</p></div><span id="sessionHealth" class="badge neutral">–</span></div>
+    <div id="sessionList" class="session-list"><p class="muted">等待采集</p></div>
+  </section>
+  </section><section id="page-tools" class="workbench-page" data-workbench-page="tools" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / TOOLS</div><h1 tabindex="-1">工具与扩展</h1><p>查看已启用的采集模块和官方 CLI 获取方式。</p></div><section class="panel session-panel cli-help-panel">
+    <details id="cliHelpDetails" open><summary class="panel-head"><div><div class="section-kicker">MODULES &amp; TOOLS</div><h2>工具与功能模块</h2><p id="cliHelpSummary">查看 CLI 是否可用及官方安装帮助</p></div><span class="layout-badge">点击展开</span></summary>
+      <div id="cliHelpList" class="cli-help-list"><p class="muted">等待安装检查信息。</p></div><p class="caption">查找启动器不等于验证 CLI 可以运行。安装帮助不会替你安装、改系统配置、登录或执行模型任务。</p>
+    </details>
+  </section>
+  </section><section id="page-diagnostics" class="workbench-page" data-workbench-page="diagnostics" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / DIAGNOSTICS</div><h1 tabindex="-1">诊断日志</h1><p>筛选和导出本机脱敏诊断记录。</p></div><section class="panel session-panel diagnostics-panel">
+    <details id="diagnosticsDetails" open><summary class="panel-head"><div><div class="section-kicker">DIAGNOSTICS</div><h2>诊断日志</h2><p id="logSummary">查看本地观察提示与错误原因</p></div><span class="layout-badge">点击展开</span></summary>
+      <details id="diagnosticFilterDetails" class="disclosure"><summary class="subhead">更多筛选</summary><div class="task-toolbar" id="diagnosticFilters">
+        <label>级别<select id="diagLevel"><option value="all">全部</option><option value="info">提示</option><option value="warning">警告</option><option value="error">错误</option></select></label>
+        <label>来源<select id="diagModule"><option value="all">全部</option><option value="unknown">观察服务 / 未知</option><option value="codex">Codex</option><option value="dsh">DSH CLI</option><option value="kimi-code">Kimi Code</option><option value="minimax-code">MiniMax Code</option></select></label>
+        <label>时间<select id="diagTime"><option value="all">全部</option><option value="3600000">最近 1 小时</option><option value="86400000">最近 24 小时</option></select></label>
+        <label>工作区<select id="diagProject"><option value="all">全部</option><option value="unknown">未关联</option></select></label>
+        <label>任务<select id="diagTask"><option value="all">全部</option><option value="unknown">未关联</option></select></label>
+      </div></details>
+      <div id="diagnosticList" class="diagnostic-list"><p class="muted">等待诊断信息</p></div>
+      <div class="log-actions"><span class="muted">仅导出上方脱敏事件，不包含路径、密钥或会话文本。</span><span id="diagActionStatus" aria-live="polite"></span><button id="clearDiagnostic" disabled>清空内存日志</button><button id="exportDiagnostic" disabled>导出筛选日志</button></div>
+    </details>
+  </section>
+</section></main></div>
+<footer><div class="footer-inner"><span>CLI Graph <i>·</i> 仅限 127.0.0.1 <i>·</i> 无模型调用 <i>·</i> 无原始日志导出</span><span id="lastSeen">–</span></div></footer>
+<dialog id="monitorModeDialog" class="monitor-mode-dialog" aria-labelledby="monitorModeHeading">
+  <div class="monitor-mode-heading"><h2 id="monitorModeHeading">监控范围</h2><button type="button" id="monitorModeClose" aria-label="关闭监控范围">关闭</button></div>
+  <p id="monitorModeCurrent" class="muted"></p>
+  <div class="monitor-mode-basic"><div><strong>基础监控</strong><p>只查看本机进程和启动关系；不读取 CLI 会话。</p></div><button type="button" id="monitorModeBasic">仅基础监控</button></div>
+  <h3>任务与 Token 监控</h3>
+  <p>选中要读取的工具。只在本次运行内接入本机已有会话与用量记录，包括工具可见的近期或历史记录。仅显示匿名结构化信息，不上传原始内容，不调用模型。统计可能不完整，不是订阅额度。</p>
+  <div id="monitorModeChoices" class="monitor-mode-choices" aria-label="会话数据源"></div>
+  <label class="monitor-mode-consent"><input id="monitorModeConsent" type="checkbox">我同意读取上面选中工具的本地会话记录。</label>
+  <p class="caption">切换范围会清除旧的内存任务/用量，停止单独启用的匿名历史保留（已保存文件不会删除）与通知。下次打开 App 恢复基础监控。跨 CLI 的任务传递仍需真实回执，不从进程关系猜测。</p>
+  <div class="monitor-mode-actions"><button type="button" id="monitorModeDetailed" disabled>启用所选监控</button></div>
+  <p id="monitorModeStatus" role="status" aria-live="polite" class="muted"></p>
+</dialog>
+</body>
+</html>
+

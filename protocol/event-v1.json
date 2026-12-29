@@ -1,0 +1,618 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P0 protocol slice v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "collector_instance_id",
+        "sequence",
+        "snapshot_id",
+        "observed_at_ms",
+        "host_id",
+        "boot_id",
+        "source",
+        "evidence_class",
+        "scope",
+        "kind",
+        "quality",
+        "source_sequence",
+        "native_listing_complete"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "collector_instance_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "host_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "boot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "source": {
+          "enum": [
+            "agentspeed-windows-p0",
+            "agentspeed-linux-p1",
+            "synthetic-p0",
+            "cli-graph-linux-modular",
+            "cli-graph-windows-modular"
+          ]
+        },
+        "evidence_class": {
+          "enum": [
+            "real_os_snapshot",
+            "synthetic"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "three-target-harnesses",
+            "module-scoped-v1"
+          ]
+        },
+        "kind": {
+          "const": "snapshot_begin"
+        },
+        "quality": {
+          "enum": [
+            "complete",
+            "degraded",
+            "unavailable"
+          ]
+        },
+        "source_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "native_listing_complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "collector_instance_id",
+        "sequence",
+        "snapshot_id",
+        "observed_at_ms",
+        "host_id",
+        "boot_id",
+        "source",
+        "evidence_class",
+        "scope",
+        "kind",
+        "quality",
+        "source_sequence",
+        "row_count",
+        "native_listing_complete",
+        "exit_count"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "collector_instance_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "host_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "boot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "source": {
+          "enum": [
+            "agentspeed-windows-p0",
+            "agentspeed-linux-p1",
+            "synthetic-p0",
+            "cli-graph-linux-modular",
+            "cli-graph-windows-modular"
+          ]
+        },
+        "evidence_class": {
+          "enum": [
+            "real_os_snapshot",
+            "synthetic"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "three-target-harnesses",
+            "module-scoped-v1"
+          ]
+        },
+        "kind": {
+          "const": "snapshot_end"
+        },
+        "quality": {
+          "enum": [
+            "complete",
+            "degraded",
+            "unavailable"
+          ]
+        },
+        "source_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "native_listing_complete": {
+          "type": "boolean"
+        },
+        "exit_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "collector_instance_id",
+        "sequence",
+        "snapshot_id",
+        "observed_at_ms",
+        "host_id",
+        "boot_id",
+        "source",
+        "evidence_class",
+        "scope",
+        "kind",
+        "process",
+        "parent_process",
+        "role",
+        "harness",
+        "phase",
+        "evidence"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "collector_instance_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "host_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "boot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "source": {
+          "enum": [
+            "agentspeed-windows-p0",
+            "agentspeed-linux-p1",
+            "synthetic-p0",
+            "cli-graph-linux-modular",
+            "cli-graph-windows-modular"
+          ]
+        },
+        "evidence_class": {
+          "enum": [
+            "real_os_snapshot",
+            "synthetic"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "three-target-harnesses",
+            "module-scoped-v1"
+          ]
+        },
+        "kind": {
+          "const": "process_observed"
+        },
+        "process": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pid",
+            "start_time_us"
+          ],
+          "properties": {
+            "pid": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "start_time_us": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "parent_process": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pid",
+                "start_time_us"
+              ],
+              "properties": {
+                "pid": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "start_time_us": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "enum": [
+            "target",
+            "ancestor"
+          ]
+        },
+        "harness": {
+          "oneOf": [
+            {
+              "enum": [
+                "codex",
+                "kimi-code",
+                "minimax-code",
+                "dsh"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phase": {
+          "const": "unknown"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "ref"
+          ],
+          "properties": {
+            "type": {
+              "const": "os_process_snapshot"
+            },
+            "ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            }
+          }
+        },
+        "runtime_role": {
+          "enum": [
+            "codex_launcher",
+            "codex_native",
+            "codex_app_server",
+            "codex_exec",
+            "codex_desktop"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "collector_instance_id",
+        "sequence",
+        "snapshot_id",
+        "observed_at_ms",
+        "host_id",
+        "boot_id",
+        "source",
+        "evidence_class",
+        "scope",
+        "kind",
+        "quality",
+        "reason"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "collector_instance_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "host_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "boot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "source": {
+          "enum": [
+            "agentspeed-windows-p0",
+            "agentspeed-linux-p1",
+            "synthetic-p0",
+            "cli-graph-linux-modular",
+            "cli-graph-windows-modular"
+          ]
+        },
+        "evidence_class": {
+          "enum": [
+            "real_os_snapshot",
+            "synthetic"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "three-target-harnesses",
+            "module-scoped-v1"
+          ]
+        },
+        "kind": {
+          "const": "collector_health"
+        },
+        "quality": {
+          "enum": [
+            "degraded",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "source_gap",
+            "source_unavailable",
+            "stream_disconnected",
+            "malformed"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "collector_instance_id",
+        "sequence",
+        "snapshot_id",
+        "observed_at_ms",
+        "host_id",
+        "boot_id",
+        "source",
+        "evidence_class",
+        "scope",
+        "kind",
+        "process",
+        "harness",
+        "evidence"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "collector_instance_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "host_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "boot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "source": {
+          "enum": [
+            "agentspeed-windows-p0",
+            "agentspeed-linux-p1",
+            "synthetic-p0",
+            "cli-graph-linux-modular",
+            "cli-graph-windows-modular"
+          ]
+        },
+        "evidence_class": {
+          "enum": [
+            "real_os_snapshot",
+            "synthetic"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "three-target-harnesses",
+            "module-scoped-v1"
+          ]
+        },
+        "kind": {
+          "const": "process_exited"
+        },
+        "process": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pid",
+            "start_time_us"
+          ],
+          "properties": {
+            "pid": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "start_time_us": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "harness": {
+          "enum": [
+            "codex",
+            "kimi-code",
+            "minimax-code",
+            "dsh"
+          ]
+        },
+        "evidence": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "native_listing_absence"
+            },
+            "ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "first_missing_sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "second_missing_sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "ref",
+            "first_missing_sequence",
+            "second_missing_sequence"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

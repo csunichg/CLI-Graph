@@ -1,0 +1,220 @@
+diff --git a/linux/core/include/agentspeed/monitor.hpp b/linux/core/include/agentspeed/monitor.hpp
+index 83bb52d..d6d2f50 100644
+--- a/linux/core/include/agentspeed/monitor.hpp
++++ b/linux/core/include/agentspeed/monitor.hpp
+@@ -52,6 +52,7 @@ class PriceBook;
+ struct MonitorConfig {
+     std::set<SourceKind> enabled = allSources();
+     SourceLocations locations;
++    bool graphMetadata = false; // explicitly opted in by local graph exporter only
+     // Null: a book with the bundled table only.
+     std::shared_ptr<pricing::PriceBook> prices;
+ 
+@@ -59,7 +60,7 @@ struct MonitorConfig {
+     // METRICS 2 roots from the process environment and the location lists (METRICS 2.1).
+     static MonitorConfig fromEnvironment(const LocationLists& lists = {}, std::set<SourceKind> enabled = allSources());
+     // The same sources read from the same roots: switching needs no new monitor.
+-    bool readsSame(const MonitorConfig& other) const { return enabled == other.enabled && locations.readsSame(other.locations); }
++    bool readsSame(const MonitorConfig& other) const { return graphMetadata==other.graphMetadata && enabled == other.enabled && locations.readsSame(other.locations); }
+ };
+ 
+ // What the engine knows about one agent (METRICS 6.7).
+@@ -109,6 +110,16 @@ public:
+     const std::map<std::string, AgentInfo>& agents() const { return agents_; }
+     // An agent's parent link (METRICS 6.7) as resolved now.
+     std::optional<std::string> parentOf(const std::string& agentId);
++    struct GraphSessionMetadata {
++        SourceKind source;
++        std::string agentId;
++        AgentLink explicitLink;
++        std::optional<std::string> cwd;
++        std::deque<GraphTaskMarker> markers;
++        bool truncated=false;
++    };
++    std::vector<GraphSessionMetadata> graphSessionMetadata() const;
++
+     // Every response held (today and the retention window), latest version per key.
+     std::vector<ParsedResponse> responses() const;
+     // A newer price table arrived: today's unpriced responses are priced again.
+diff --git a/linux/core/include/agentspeed/transcript_parser.hpp b/linux/core/include/agentspeed/transcript_parser.hpp
+index 58c1fdd..0f577a9 100644
+--- a/linux/core/include/agentspeed/transcript_parser.hpp
++++ b/linux/core/include/agentspeed/transcript_parser.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include <cstdint>
++#include <deque>
+ #include <optional>
+ #include <string>
+ #include <string_view>
+@@ -32,6 +33,15 @@ struct CopyFacts {
+     bool readsEntries = true;                  // Command Code: false until a header of format 3 was read
+ };
+ 
++// Graph-only bounded lifecycle metadata. No message content or tool arguments.
++enum class GraphTaskKind { Started, StepStarted, Completed, Interrupted, EndedUnknown };
++struct GraphTaskMarker {
++    std::string turnKey; // parser-local only; exporter pseudonymizes before output
++    GraphTaskKind kind;
++    std::int64_t timestampMs;
++    std::uint64_t sourceOrder;
++};
++
+ // A per-file state machine fed complete lines in order (METRICS 4).
+ class TranscriptParser {
+ public:
+@@ -64,6 +74,10 @@ public:
+     void setLineObserver(LineObserver* observer) { observer_ = observer; }
+     LineObserver* lineObserver() const { return observer_; }
+     const Deduper& dedupeSet() const { return deduper_; }
++    void setGraphMetadataEnabled(bool enabled) { graphMetadataEnabled_=enabled; }
++    const std::deque<GraphTaskMarker>& graphTaskMarkers() const { return graphTaskMarkers_; }
++    bool graphTaskTruncated() const { return graphTaskTruncated_; }
++
+ 
+ protected:
+     void observe(const json::Value& line, std::string_view raw) {
+@@ -79,6 +93,7 @@ protected:
+     void setSource(SourceKind source);
+     void setPhase(Phase phase, std::int64_t timestampMs, std::optional<std::int64_t> inFlightStartMs);
+     void markChanged() { ++version_; }
++    void recordGraphTask(const std::optional<std::string>& turn, GraphTaskKind kind, std::int64_t timestampMs);
+     void setModes(const ExecutionModes& modes);
+     void setSessionModes(const ExecutionModes& modes);
+     void setProject(const std::optional<std::string>& project);
+@@ -110,6 +125,11 @@ private:
+     std::int64_t malformedLines_ = 0;
+     std::uint64_t version_ = 0;
+     LineObserver* observer_ = nullptr;
++    bool graphMetadataEnabled_ = false;
++    bool graphTaskTruncated_ = false;
++    std::uint64_t graphTaskOrder_ = 0;
++    std::deque<GraphTaskMarker> graphTaskMarkers_;
++
+ };
+ 
+ }  // namespace agentspeed
+diff --git a/linux/core/src/codex_parser.cpp b/linux/core/src/codex_parser.cpp
+index 8326be3..7f52dd6 100644
+--- a/linux/core/src/codex_parser.cpp
++++ b/linux/core/src/codex_parser.cpp
+@@ -185,6 +185,10 @@ void CodexParser::handle(const json::Value& root, std::string_view text, Respons
+             if (!streaming_) pendingStartMs_ = ts;
+         }
+     } else if (type.equals("event_msg")) {
++        // These are explicit provider lifecycle events, not model activity guesses.
++        if(kind=="task_started")recordGraphTask(payload["turn_id"].nonEmptyString(),GraphTaskKind::Started,ts);
++        else if(kind=="task_complete")recordGraphTask(payload["turn_id"].nonEmptyString(),GraphTaskKind::Completed,ts);
++        else if(kind=="turn_aborted")recordGraphTask(payload["turn_id"].nonEmptyString(),GraphTaskKind::Interrupted,ts);
+         if (kind == "task_started" || kind == "user_message") {
+             onInput(ts);
+         } else if (kind == "token_count") {
+diff --git a/linux/core/src/dsh_parser.cpp b/linux/core/src/dsh_parser.cpp
+index a0ac8fe..a9b727f 100644
+--- a/linux/core/src/dsh_parser.cpp
++++ b/linux/core/src/dsh_parser.cpp
+@@ -13,7 +13,7 @@ namespace {
+ constexpr std::int64_t kInheritedHistoryToleranceMs = 2000;
+ constexpr int kMaxWrapperDepth = 64;
+ 
+-enum class EventKind { Other, Header, RequestHeader, StepStart, AssistantMessage, TurnEnd };
++enum class EventKind { Other, Header, RequestHeader, TurnStart, StepStart, AssistantMessage, TurnEnd };
+ 
+ // A JSON number (not a boolean) as whole milliseconds, truncated toward zero.
+ std::optional<std::int64_t> milliseconds(const json::Value& v) {
+@@ -43,6 +43,8 @@ struct DshParser::Event {
+     EventKind kind = EventKind::Other;
+     std::optional<std::int64_t> timeMs;
+     std::optional<std::string> seq, id, cwd, parentSession;
++    std::optional<std::string> graphTurn;
++    bool graphCompleted=false;
+     std::int64_t createdMs = 0;
+     bool originSubagent = false, delegated = false;
+     std::optional<std::string> configModel, configProvider, configEffort, sourceModel, sourceProvider, messageId;
+@@ -70,6 +72,8 @@ Event readFields(const json::Value& object, EventKind kind) {
+     e.parentSession = object["parentSession"].nonEmptyString();
+     const auto data = object["data"];
+     if (data.isObject()) {
++        if(const auto turn=data["turn"].ordinal(); turn&&*turn>0&&*turn<=1000000000) e.graphTurn=std::to_string(*turn);
++        if(kind==EventKind::TurnEnd)e.graphCompleted=data["reason"]["kind"].equals("completed");
+         const auto config = data["header"]["config"];
+         if (config.isObject()) {
+             e.configModel = config["model"].nonEmptyString();
+@@ -108,6 +112,7 @@ Event readFields(const json::Value& object, EventKind kind) {
+ 
+ EventKind classify(const json::Value& type) {
+     if (type.equals("assistant/message")) return EventKind::AssistantMessage;
++    if (type.equals("turn/start")) return EventKind::TurnStart;
+     if (type.equals("step/start")) return EventKind::StepStart;
+     if (type.equals("turn/end")) return EventKind::TurnEnd;
+     if (type.equals("request/header")) return EventKind::RequestHeader;
+@@ -180,7 +185,11 @@ void DshParser::apply(const Event& e, ResponseSink& sink) {
+     const std::int64_t ts = *e.timeMs;
+     if (createdMs_ && ts < *createdMs_ - kInheritedHistoryToleranceMs) return;
+     touch(ts);
++    if(e.kind==EventKind::TurnStart)recordGraphTask(e.graphTurn,GraphTaskKind::Started,ts);
++    else if(e.kind==EventKind::StepStart)recordGraphTask(e.graphTurn,GraphTaskKind::StepStarted,ts);
++    else if(e.kind==EventKind::TurnEnd)recordGraphTask(e.graphTurn,e.graphCompleted?GraphTaskKind::Completed:GraphTaskKind::EndedUnknown,ts);
+     switch (e.kind) {
++        case EventKind::TurnStart: break;
+         case EventKind::RequestHeader:
+             setModel(e.configModel);
+             if (e.configProvider) provider_ = e.configProvider;
+diff --git a/linux/core/src/monitor.cpp b/linux/core/src/monitor.cpp
+index b4e51a6..bd20554 100644
+--- a/linux/core/src/monitor.cpp
++++ b/linux/core/src/monitor.cpp
+@@ -157,6 +157,7 @@ Monitor::Tracked& Monitor::track(std::size_t root, const std::string& path) {
+     file->root = root;
+     file->tailer = makeTailer(roots_[root].family, path);
+     file->parser = makeParser(roots_[root].family, path, roots_[root].path, deduper_);
++    file->parser->setGraphMetadataEnabled(config_.graphMetadata);
+     observeRateLimits(*file);
+     if (work::hasActions(file->parser->source())) {
+         file->actions = makeActions(path, file->parser->source());
+@@ -399,6 +400,18 @@ const std::map<std::string, std::string>& Monitor::parents() {
+     return parents_;
+ }
+ 
++std::vector<Monitor::GraphSessionMetadata> Monitor::graphSessionMetadata() const {
++    std::vector<GraphSessionMetadata> out;
++    if(!config_.graphMetadata)return out;
++    for(const auto& [id,file]:files_){
++        const auto& parser=*file->parser;
++        const auto src=parser.source();
++        if(!config_.enabled.contains(src)||(src!=SourceKind::Codex&&src!=SourceKind::Deepseek))continue;
++        out.push_back({src,parser.agentId(),parser.link(),parser.cwdPath(),parser.graphTaskMarkers(),parser.graphTaskTruncated()});
++    }
++    return out;
++}
++
+ std::optional<std::string> Monitor::cwdOf(const std::string& id) const {
+     if (const auto it = files_.find(id); it != files_.end()) return it->second->parser->cwdPath();
+     if (devin_) {
+diff --git a/linux/core/src/transcript_parser.cpp b/linux/core/src/transcript_parser.cpp
+index ca383f0..2ae6dea 100644
+--- a/linux/core/src/transcript_parser.cpp
++++ b/linux/core/src/transcript_parser.cpp
+@@ -15,6 +15,7 @@ void TranscriptParser::observeText(std::string_view raw) {
+ 
+ void TranscriptParser::reset() {
+     if (observer_) observer_->onReset(*this);
++    graphTaskMarkers_.clear(); graphTaskTruncated_=false; graphTaskOrder_=0;
+     source_ = initialSource_;
+     sourceDecided_ = false;
+     project_.reset();
+@@ -30,6 +31,13 @@ void TranscriptParser::reset() {
+     ++version_;
+ }
+ 
++void TranscriptParser::recordGraphTask(const std::optional<std::string>& turn, GraphTaskKind kind, std::int64_t timestampMs) {
++    if(!graphMetadataEnabled_||!turn||turn->empty()||turn->size()>128||turn->find('\0')!=std::string::npos||timestampMs<=0)return;
++    for(const auto& old:graphTaskMarkers_)if(old.turnKey==*turn&&old.kind==kind&&old.timestampMs==timestampMs)return;
++    if(graphTaskMarkers_.size()>=800){graphTaskMarkers_.pop_front();graphTaskTruncated_=true;}
++    graphTaskMarkers_.push_back({*turn,kind,timestampMs,++graphTaskOrder_});
++}
++
+ void TranscriptParser::touch(std::int64_t timestampMs) {
+     if (!lastLineMs_ || timestampMs > *lastLineMs_) {
+         lastLineMs_ = timestampMs;

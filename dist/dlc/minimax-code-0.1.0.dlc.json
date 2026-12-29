@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "format": "cli-graph-declarative-dlc-v1",
+  "manifest": {
+    "schema_version": 1,
+    "id": "minimax-code",
+    "display_name": "MiniMax Code",
+    "version": "0.1.0",
+    "protocol_version": 1,
+    "core_compat": {
+      "major": 0,
+      "min_minor": 1
+    },
+    "platforms": [
+      "linux-x64"
+    ],
+    "capabilities": [
+      "process_discovery"
+    ],
+    "entrypoint": "bin/discovery-v1.json",
+    "license": "MIT"
+  },
+  "discovery": {
+    "schema_version": 1,
+    "module_id": "minimax-code",
+    "script_processes": [
+      {
+        "hosts": [
+          "node",
+          "nodejs"
+        ],
+        "script_suffix": "node_modules/@minimax-ai/code/cli.js"
+      }
+    ]
+  }
+}

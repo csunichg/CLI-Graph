@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {nativeProcessPlan} from '../modules/native-process-plan.mjs';
+import {ModularSnapshotAdapter} from '../collector/modular-adapter.mjs';
+import {validEvent} from '../protocol/validate.mjs';
+import {ReplayGraph} from '../correlator/replay-graph.mjs';
+const row=(h,pid,parent=null)=>({pid,start_time_us:pid*1000,parent_pid:parent,parent_start_time_us:parent?parent*1000:null,harness:h,role:'target'});
+const snapshot=(rows)=>({kind:'p0_process_snapshot',collector_instance_id:'winmodtest',sequence:1,snapshot_id:'winmodtest-1',observed_at_ms:1000,source:'cli-graph-windows-modular',quality:'complete_os_listing',native_listing_complete:true,classification_degraded:false,scope:'module-scoped-v1',enabled_modules:['codex','dsh'],rows,exit_evidence:[]});
+test('Windows native core reads Windows rule only and not DLC files',()=>{const paths=[];const p=nativeProcessPlan({platform:'win32',readFile:url=>{paths.push(url.pathname);return fs.readFileSync(url,'utf8');}});assert.deepEqual(p.enabled,['codex']);assert.equal(paths.length,2);assert.ok(paths.every(p=>p.includes('/builtin/codex/')));assert.ok(p.arguments.includes('codex-x86_64-pc-windows-msvc'));assert.ok(!p.arguments.some(a=>a.includes('linux')));});
+test('Windows DSH developer selection is explicit and Linux remains separate',()=>{const p=nativeProcessPlan({platform:'win32',dlcs:['dsh']});assert.deepEqual(p.enabled,['codex','dsh']);assert.ok(p.arguments.includes('node_modules/@deepseek-ai/dsh/lib/bin.js'));assert.ok(!p.arguments.some(a=>a.includes('moonshot')||a.includes('minimax')));assert.throws(()=>nativeProcessPlan({platform:'darwin'}));});
+test('Windows modular source canonical graph validates exact scope and ancestry only',()=>{const a=new ModularSnapshotAdapter({source:'cli-graph-windows-modular',host_id:'fixture-h',boot_id:'fixture-b',enabledModules:['codex','dsh']});const g=new ReplayGraph(),events=a.convert(snapshot([row('codex',1),row('dsh',2,1)]));for(const e of events){assert.ok(validEvent(e));g.apply(e);}assert.equal(g.snapshot()[0].context.source,'cli-graph-windows-modular');assert.equal(g.snapshot()[0].edges[0].kind,'process_ancestry');assert.equal(g.snapshot()[0].capabilities.semantic_delegation,'not_implemented');assert.equal(validEvent({...events[0],scope:'three-target-harnesses'}),false);});
+test('Linux adapter rejects Windows source before mutations',()=>{const a=new ModularSnapshotAdapter({host_id:'fixture-h',boot_id:'fixture-b',enabledModules:['codex','dsh']});assert.throws(()=>a.convert(snapshot([])),/UNSUPPORTED_PROBE_SOURCE/);assert.equal(a.sequence,0);});

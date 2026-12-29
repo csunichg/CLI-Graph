@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "module_id": "kimi-code",
+  "script_processes": [
+    {
+      "hosts": [
+        "node",
+        "nodejs"
+      ],
+      "script_suffix": "node_modules/@moonshot-ai/kimi-code/dist/main.mjs"
+    }
+  ]
+}

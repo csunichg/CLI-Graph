@@ -1,0 +1,28 @@
+name: Feature request / 功能建议
+description: Describe a workflow or usability improvement.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to achieve?
+      description: Describe your use case without private prompts or session records.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Proposed behavior and expected result
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or current workaround
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This proposal contains no private data, tokens or credentials.
+          required: true

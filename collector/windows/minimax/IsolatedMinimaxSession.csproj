@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+  <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  <EnableDefaultCompileItems>false</EnableDefaultCompileItems><UseAppHost>false</UseAppHost>
+  <AssemblyName>GraphSession-minimax-code</AssemblyName>
+  <Upstream>../../../upstream/agent-speed/windows/src/AgentSpeed.Core</Upstream>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="MinimaxContracts.cs;MemorySqlite.cs;MinimaxSession.cs;../isolated/SafeTranscript.cs;../isolated/IsolatedContracts.cs"/>
+  <Compile Include="$(Upstream)/MinimaxCode/MinimaxCodeSessions.cs;$(Upstream)/MinimaxCode/MinimaxCodeData.cs;$(Upstream)/MinimaxCode/MinimaxCodeAdvisor.cs;$(Upstream)/Parsing/TokenCounts.cs;$(Upstream)/Parsing/Deduper.cs;$(Upstream)/Parsing/JsonScan.cs;$(Upstream)/Parsing/PathText.cs;$(Upstream)/Parsing/Rfc3339.cs"/>
+ </ItemGroup>
+</Project>
+

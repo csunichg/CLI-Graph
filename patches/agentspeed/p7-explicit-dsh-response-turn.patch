@@ -1,0 +1,70 @@
+diff --git a/linux/core/include/agentspeed/model.hpp b/linux/core/include/agentspeed/model.hpp
+--- a/linux/core/include/agentspeed/model.hpp
++++ b/linux/core/include/agentspeed/model.hpp
+@@ -62,6 +62,8 @@
+     bool fast = false;
+     std::int64_t requestCount = 1;
+     ExecutionModes modes;
++    // Graph-only explicit response turn; never exported raw.
++    std::optional<std::string> graphTurnKey;
+     bool operator==(const ParsedResponse&) const = default;
+ };
+ 
+diff --git a/linux/core/include/agentspeed/transcript_parser.hpp b/linux/core/include/agentspeed/transcript_parser.hpp
+--- a/linux/core/include/agentspeed/transcript_parser.hpp
++++ b/linux/core/include/agentspeed/transcript_parser.hpp
+@@ -75,6 +75,7 @@
+     LineObserver* lineObserver() const { return observer_; }
+     const Deduper& dedupeSet() const { return deduper_; }
+     void setGraphMetadataEnabled(bool enabled) { graphMetadataEnabled_=enabled; }
++    bool graphMetadataEnabled() const { return graphMetadataEnabled_; }
+     const std::deque<GraphTaskMarker>& graphTaskMarkers() const { return graphTaskMarkers_; }
+     bool graphTaskTruncated() const { return graphTaskTruncated_; }
+ 
+diff --git a/linux/core/src/dsh_parser.cpp b/linux/core/src/dsh_parser.cpp
+--- a/linux/core/src/dsh_parser.cpp
++++ b/linux/core/src/dsh_parser.cpp
+@@ -219,6 +219,7 @@
+                 r.tokens = e.usage;
+                 r.provider = e.sourceProvider ? e.sourceProvider : provider_;
+                 r.modes = modes();
++                if(graphMetadataEnabled())r.graphTurnKey=e.graphTurn;
+                 sink.onResponse(r, true);
+                 setModel(r.model);
+             }
+diff --git a/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs b/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs
+--- a/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs
+@@ -20,6 +20,8 @@
+     long RequestCount = 1)
+ {
+     public ExecutionModes Modes { get; init; } = ExecutionModes.Empty;
++    // Graph-only explicit response turn; never exported raw.
++    internal string? GraphTurnKey { get; init; }
+ 
+     /// <summary>
+     /// When the response's first content was written or its first token arrived (METRICS 3.3).
+diff --git a/windows/src/AgentSpeed.Core/Parsing/DshParser.cs b/windows/src/AgentSpeed.Core/Parsing/DshParser.cs
+--- a/windows/src/AgentSpeed.Core/Parsing/DshParser.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/DshParser.cs
+@@ -141,7 +141,7 @@
+             var model = item.SourceModel ?? Model;
+             sink.OnResponse(
+                 new ParsedResponse(key, SourceKind.DeepSeek, AgentId, model, _pendingStartMs, ts, item.Usage, Provider: item.SourceProvider ?? _provider)
+-                { Modes = Modes },
++                { Modes = Modes, GraphTurnKey = GraphMetadataEnabled ? item.GraphTurn : null },
+                 true);
+             SetModel(model);
+         }
+diff --git a/windows/src/AgentSpeed.Core/Parsing/DshLine.cs b/windows/src/AgentSpeed.Core/Parsing/DshLine.cs
+--- a/windows/src/AgentSpeed.Core/Parsing/DshLine.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/DshLine.cs
+@@ -299,7 +299,7 @@
+             if (reader.ValueTextEquals("turn"u8))
+             {
+                 reader.Read();
+-                facts.GraphTurn = reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var turn) && turn >= 0 ? turn.ToString(CultureInfo.InvariantCulture) : null;
++                facts.GraphTurn = reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var turn) && turn is > 0 and <= 1_000_000_000 ? turn.ToString(CultureInfo.InvariantCulture) : null;
+                 JsonScan.SkipValue(ref reader);
+             }
+             else if (reader.ValueTextEquals("reason"u8))

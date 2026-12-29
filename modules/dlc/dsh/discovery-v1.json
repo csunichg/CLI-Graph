@@ -1,0 +1,8 @@
+{
+  "schema_version":1,
+  "module_id":"dsh",
+  "script_processes":[
+    {"hosts":["node","nodejs"],"script_suffix":"node_modules/@deepseek-ai/dsh/lib/bin.js"}
+  ]
+}
+

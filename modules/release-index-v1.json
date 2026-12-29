@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "channel": "local-preview-pinned",
+  "packages": [
+    {
+      "id": "dsh",
+      "version": "0.1.0",
+      "filename": "dsh-0.1.0.dlc.json",
+      "sha256": "cd9ce56f51e39fd72a99d7974aaa514b0df3764c8cd60720dd03317b352bee58",
+      "size": 699,
+      "platforms": [
+        "linux-x64"
+      ]
+    },
+    {
+      "id": "kimi-code",
+      "version": "0.1.0",
+      "filename": "kimi-code-0.1.0.dlc.json",
+      "sha256": "ff2ba6af5715ec696df2067b00bddcacecbebc046e71875eb0f1579e4cfc4863",
+      "size": 722,
+      "platforms": [
+        "linux-x64"
+      ]
+    },
+    {
+      "id": "minimax-code",
+      "version": "0.1.0",
+      "filename": "minimax-code-0.1.0.dlc.json",
+      "sha256": "0c54e055bb21d9ce672fc7a5749b73a5a4e24d8d74b69de1d89b214219b2d2c6",
+      "size": 718,
+      "platforms": [
+        "linux-x64"
+      ]
+    }
+  ]
+}

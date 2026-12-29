@@ -1,0 +1,291 @@
+diff --git a/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs b/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs
+--- a/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/TranscriptParser.cs
+@@ -1,5 +1,7 @@
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+ using AgentSpeed.Core.Perf;
+ using AgentSpeed.Core.Work;
++#endif
+ 
+ namespace AgentSpeed.Core.Parsing;
+ 
+@@ -22,10 +24,12 @@
+ }
+ 
+ /// <summary>Receives the tool calls whose first result was read live (METRICS 6.10, 11.10), in the order they are read.</summary>
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+ internal interface ICallSink
+ {
+     void OnCallResult(string agentId, SourceKind source, WorkAction action);
+ }
++#endif
+ 
+ /// <summary>Lines extracted off-thread, applied later to their parser in file order.</summary>
+ internal interface ILineBatch : ILineSink
+@@ -57,8 +61,10 @@
+     }
+ 
+     private AgentPhase _phase = AgentPhase.Idle;
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+     private WorkLog? _work;
+     private bool _wholeFile;
++#endif
+ 
+     protected TranscriptParser(string agentId, IDeduper deduper, SourceKind initialSource)
+     {
+@@ -107,6 +113,7 @@
+ 
+     public long MalformedLines { get; private set; }
+ 
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+     /// <summary>The file's latest tool calls as actions, oldest first (METRICS 6.10); empty for sources without tool calls.</summary>
+     public IReadOnlyList<WorkAction> WorkActions => _work?.Actions ?? [];
+ 
+@@ -121,6 +128,8 @@
+ 
+     /// <summary>Takes the calls whose first result is read live (not while seeding), in line order; set by the live monitor.</summary>
+     internal ICallSink? CallSink { get; set; }
++
++#endif
+ 
+     /// <summary>Changes whenever agent-visible state changes.</summary>
+     public int Version { get; private set; }
+@@ -157,11 +166,14 @@
+         PhaseSinceMs = null;
+         InFlightStartMs = null;
+         LastLineMs = null;
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+         _work?.Clear();
+         Completions?.Clear();
++#endif
+         Version++;
+     }
+ 
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+     /// <summary>
+     /// A whole-file read (history analysis, dumps; call before any line): every action is kept and the completion order is
+     /// logged (METRICS 6.10 <i>Storage</i>, 6.11).
+@@ -172,8 +184,6 @@
+         Completions ??= new PerfCompletionLog();
+     }
+ 
+-    protected void CountMalformed() => MalformedLines++;
+-
+     /// <summary>
+     /// Logs a line's tool calls and results; callers skip copied history and lines another file owns, and call it after the
+     /// line set the agent's model, which each call records (METRICS 6.10).
+@@ -200,6 +210,10 @@
+             CallSink?.OnCallResult(AgentId, Source, action);
+         }
+     }
++
++#endif
++
++    protected void CountMalformed() => MalformedLines++;
+ 
+     protected void MarkChanged() => Version++;
+ 
+diff --git a/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs b/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs
+--- a/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/ParsedResponse.cs
+@@ -33,7 +33,11 @@
+     public bool EstimatedReasoning { get; init; }
+ 
+     /// <summary><c>local</c>, or the id of the remote host the response was read on (REMOTE 2.2).</summary>
++#if CLI_GRAPH_ISOLATED_WINDOWS
++    public string Host { get; init; } = "local";
++#else
+     public string Host { get; init; } = Remote.RemoteHost.LocalId;
++#endif
+ 
+     public long Requests => Math.Clamp(RequestCount, 0, TokenCounts.MaxValue);
+ }
+diff --git a/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs b/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs
+--- a/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/CodexParser.cs
+@@ -37,12 +37,14 @@
+         SetSubagent(_pathIsSubagent);
+     }
+ 
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+     /// <summary>Receives the account's limits of this computer's rollouts (QUOTAS 3); null elsewhere (history, remote hosts).</summary>
+     public Quota.CodexQuotaCollector? Quota { get; init; }
+ 
+     /// <summary>Collects every token count line with a window for the quota estimate (QUOTAS 10.4); null while nobody does.</summary>
+     internal List<Quota.Estimate.CodexTokenLine>? EstimateLines { get; set; }
+ 
++#endif
+     /// <summary>Time of the first <c>session_meta</c>, i.e. when the rollout was created.</summary>
+     public long? CreatedMs => _fileCreatedMs;
+ 
+@@ -101,7 +103,9 @@
+         }
+ 
+         Touch(ts);
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+         RecordTools(in line.Tools, ts);
++#endif
+         switch (line.Kind)
+         {
+             case CodexLineKind.TurnContext:
+@@ -185,6 +189,7 @@
+ 
+     private void ApplyEvent(in CodexLine line, long ts, IResponseSink sink)
+     {
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+         if (line.PayloadKind == CodexPayloadKind.TokenCount && line.RateLimits is { } limits)
+         {
+             var windows = limits.Windows(ts);
+@@ -195,6 +200,7 @@
+             }
+         }
+ 
++#endif
+         if (line.PayloadKind is CodexPayloadKind.TaskStarted or CodexPayloadKind.TaskComplete or CodexPayloadKind.TurnAborted)
+             RecordGraphTask(line.GraphTurnId, line.PayloadKind switch { CodexPayloadKind.TaskStarted => "started", CodexPayloadKind.TaskComplete => "completed", _ => "interrupted" }, ts);
+         switch (line.PayloadKind)
+diff --git a/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs b/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs
+--- a/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs
++++ b/windows/src/AgentSpeed.Core/Parsing/CodexLine.cs
+@@ -1,5 +1,7 @@
+ using System.Text.Json;
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+ using AgentSpeed.Core.Work;
++#endif
+ 
+ namespace AgentSpeed.Core.Parsing;
+ 
+@@ -117,10 +119,14 @@
+     public CodexUsage Last;
+ 
+     /// <summary>A <c>token_count</c>'s <c>payload.rate_limits</c> object (QUOTAS 3); null without one.</summary>
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+     public Quota.CodexRateLimits? RateLimits;
++#endif
+ 
+     /// <summary>A <c>response_item</c>'s tool call or its output (METRICS 6.10).</summary>
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+     public LineTools Tools;
++#endif
+ }
+ 
+ /// <summary>Pure, thread-safe extraction of <see cref="CodexLine"/> from one JSONL line.</summary>
+@@ -141,7 +147,11 @@
+             line.IndexOf("\"token_usage_record\""u8) >= 0,
+             line.IndexOf("\"token_count\""u8) >= 0,
+             line.IndexOf("\"thread_settings_applied\""u8) >= 0,
++#if CLI_GRAPH_ISOLATED_WINDOWS
++            false);
++#else
+             CodexTools.MayHaveTools(line));
++#endif
+         try
+         {
+             var reader = new Utf8JsonReader(line, JsonScan.Options);
+@@ -197,11 +207,13 @@
+             return Malformed();
+         }
+ 
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+         if (result.Kind != CodexLineKind.ResponseItem)
+         {
+             result.Tools = default;
+         }
+ 
++#endif
+         return result;
+     }
+ 
+@@ -218,14 +230,18 @@
+ 
+     private static void ReadPayload(ref Utf8JsonReader reader, ref CodexLine result, Hints hints, ReadOnlySpan<byte> line)
+     {
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+         var tools = default(CodexTools);
++#endif
+         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+         {
+             if (reader.ValueTextEquals("type"u8))
+             {
+                 reader.Read();
+                 result.PayloadKind = ClassifyPayload(ref reader);
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+                 tools.ReadType(ref reader);
++#endif
+                 JsonScan.SkipValue(ref reader);
+             }
+             else if (reader.ValueTextEquals("turn_id"u8))
+@@ -347,16 +363,26 @@
+             else if (hints.TokenCount && reader.ValueTextEquals("rate_limits"u8))
+             {
+                 reader.Read();
++#if CLI_GRAPH_ISOLATED_WINDOWS
++                JsonScan.SkipValue(ref reader);
++#else
+                 result.RateLimits = Quota.CodexRateLimits.Read(ref reader);
+-            }
++#endif
++            }
++#if CLI_GRAPH_ISOLATED_WINDOWS
++            else
++#else
+             else if (!(hints.Tools && tools.TryRead(ref reader, line)))
+-            {
+-                reader.Read();
+-                JsonScan.SkipValue(ref reader);
+-            }
+-        }
+-
++#endif
++            {
++                reader.Read();
++                JsonScan.SkipValue(ref reader);
++            }
++        }
++
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+         result.Tools = tools.ToLineTools();
++#endif
+     }
+ 
+     private static void ReadInfo(ref Utf8JsonReader reader, ref CodexLine result)
+diff --git a/windows/src/AgentSpeed.Core/Kimi/KimiParser.cs b/windows/src/AgentSpeed.Core/Kimi/KimiParser.cs
+--- a/windows/src/AgentSpeed.Core/Kimi/KimiParser.cs
++++ b/windows/src/AgentSpeed.Core/Kimi/KimiParser.cs
+@@ -191,6 +191,9 @@
+     {
+         SetSource(SourceKind.Kimi);
+         SetSubagent(_localAgent != "main");
++#if CLI_GRAPH_ISOLATED_WINDOWS
++        ParentPath = null;
++#else
+         ParentPath = IsSubagent ? Path.Combine(SessionFolder, "agents", "main", "wire.jsonl") : null;
+         var state = Path.Combine(SessionFolder, "state.json");
+         try
+@@ -210,5 +213,6 @@
+         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+         {
+         }
++#endif
+     }
+ }
+diff --git a/windows/src/AgentSpeed.Core/Harnesses/HarnessJson.cs b/windows/src/AgentSpeed.Core/Harnesses/HarnessJson.cs
+--- a/windows/src/AgentSpeed.Core/Harnesses/HarnessJson.cs
++++ b/windows/src/AgentSpeed.Core/Harnesses/HarnessJson.cs
+@@ -6,6 +6,7 @@
+ 
+ internal static class HarnessJson
+ {
++#if !CLI_GRAPH_ISOLATED_WINDOWS
+     public static JsonDocument? ReadMetadata(string path, int maxBytes)
+     {
+         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+@@ -34,6 +35,8 @@
+         document.Dispose();
+         return null;
+     }
++
++#endif
+ 
+     public static JsonElement Get(JsonElement element, string key) =>
+         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var value) ? value : default;

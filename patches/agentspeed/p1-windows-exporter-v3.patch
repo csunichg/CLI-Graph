@@ -1,0 +1,231 @@
+diff --git a/windows/tools/AgentSpeed.Probe/ProbeOptions.cs b/windows/tools/AgentSpeed.Probe/ProbeOptions.cs
+index cc0b78b0..ff555fd2 100644
+--- a/windows/tools/AgentSpeed.Probe/ProbeOptions.cs
++++ b/windows/tools/AgentSpeed.Probe/ProbeOptions.cs
+@@ -98,7 +98,8 @@ internal sealed record ProbeOptions(
+     /// <summary><c>--now UNIXMS</c>: the instant <c>--dump-today</c> evaluates the performance scores at (default: the capture time).</summary>
+     public long? NowMs { get; init; }
+ 
+-    public MonitorConfiguration Configuration => new(new HashSet<SourceKind>(Enum.GetValues<SourceKind>())) { Locations = Lists };
++    public bool P0TargetsOnly { get; init; }
++    public MonitorConfiguration Configuration => new(P0TargetsOnly ? new HashSet<SourceKind> { SourceKind.Codex, SourceKind.Kimi, SourceKind.MinimaxCode } : new HashSet<SourceKind>(Enum.GetValues<SourceKind>())) { Locations = Lists };
+ 
+     /// <summary>Resolved roots: the union of every list's entries.</summary>
+     public SourceLocations Locations => SourceLocations.Resolve(Configuration);
+diff --git a/windows/tools/AgentSpeed.Probe/Program.cs b/windows/tools/AgentSpeed.Probe/Program.cs
+index 2fe68aa0..0e00c1d2 100644
+--- a/windows/tools/AgentSpeed.Probe/Program.cs
++++ b/windows/tools/AgentSpeed.Probe/Program.cs
+@@ -1,5 +1,14 @@
+ using AgentSpeed.Probe;
+ 
++if (args is ["p0-processes", ..]) { return P0ProcessProbe.Run(args[1..]); }
++if (args is ["p0-watch", ..])
++{
++    var p0 = ProbeOptions.Parse(["--watch", .. args[1..]], out var p0Error);
++    if (p0 is null || p0.Mode != ProbeMode.Watch || p0.Remotes.Count != 0) { Console.Error.WriteLine(p0Error ?? "P0 watch: only local snapshots allowed"); return 2; }
++    using var p0Output = new ProbeOutput();
++    return Watch.Run(p0 with { P0TargetsOnly = true }, p0Output);
++}
++
+ if (args is ["traffic-helper", ..])
+ {
+     return TrafficHelperProbe.Run(args[1..]);
+diff --git a/windows/tools/AgentSpeed.Probe/Watch.cs b/windows/tools/AgentSpeed.Probe/Watch.cs
+index 10cf7237..92427f94 100644
+--- a/windows/tools/AgentSpeed.Probe/Watch.cs
++++ b/windows/tools/AgentSpeed.Probe/Watch.cs
+@@ -1,4 +1,7 @@
+ using System.Diagnostics;
++using System.Security.Cryptography;
++using System.Text;
++using System.Text.Json;
+ using AgentSpeed.Core;
+ 
+ namespace AgentSpeed.Probe;
+@@ -9,6 +12,8 @@ internal static class Watch
+     public static int Run(ProbeOptions options, ProbeOutput output)
+     {
+         var hub = new SpeedHub(context: null);
++        var p0Instance = Guid.NewGuid().ToString("N");
++        var p0Salt = Environment.GetEnvironmentVariable("AI_CLI_GRAPH_SESSION_SALT") is { Length: 64 } salt ? Encoding.UTF8.GetBytes(salt) : RandomNumberGenerator.GetBytes(32);
+         var latest = SpeedSnapshot.Empty;
+         int responses = 0, peaks = 0;
+         hub.SnapshotChanged += (_, snapshot) => Volatile.Write(ref latest, snapshot);
+@@ -49,7 +54,7 @@ internal static class Watch
+                     runningWall = started.Elapsed;
+                 }
+ 
+-                var text = Line(snapshot);
++                var text = options.P0TargetsOnly ? P0SessionLine(snapshot, p0Instance, second, p0Salt) : Line(snapshot);
+                 if (remote?.HistorySummary() is { } history)
+                 {
+                     text = text[..^1] + ",\"remoteHistory\":" + history + "}";
+@@ -71,6 +76,24 @@ internal static class Watch
+         return 0;
+     }
+ 
++    // P0/P1 local privacy-preserving session observations. No process binding,
++    // parent inference, native path, transcript text or token counters exported.
++    private static string P0SessionLine(SpeedSnapshot s, string instance, int seq, byte[] salt)
++    {
++        var observations = s.Agents
++            .Where(a => a.Source is SourceKind.Codex or SourceKind.Kimi or SourceKind.MinimaxCode)
++            .Select(a =>
++            {
++                var harness = a.Source switch { SourceKind.Codex => "codex", SourceKind.Kimi => "kimi-code", _ => "minimax-code" };
++                var identity = Convert.ToHexString(HMACSHA256.HashData(salt, Encoding.UTF8.GetBytes(harness + "\0" + a.Id))).ToLowerInvariant();
++                var phase = a.Phase switch { AgentPhase.Generating => "generating", AgentPhase.Tools => "tools", AgentPhase.Idle => "idle", _ => "unknown" };
++                return new {harness, session_key=identity, phase};
++            })
++            .Distinct().ToArray();
++        var state = s.State.Kind switch { MonitorStateKind.Starting => "starting", MonitorStateKind.Running => "running", _ => "no_sources" };
++        return JsonSerializer.Serialize(new {kind="p1_session_snapshot",collector_instance_id=instance,sequence=seq,
++            observed_at_ms=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),state,scope="three-target-harnesses",observations});
++    }
+     private static string Line(SpeedSnapshot s)
+     {
+         var line = new JsonLine().Add("t", s.Timestamp == DateTimeOffset.MinValue ? 0 : s.Timestamp.ToUnixTimeMilliseconds());
+diff --git a/windows/tools/AgentSpeed.Probe/P0ProcessProbe.cs b/windows/tools/AgentSpeed.Probe/P0ProcessProbe.cs
+new file mode 100644
+index 00000000..5789a628
+--- /dev/null
++++ b/windows/tools/AgentSpeed.Probe/P0ProcessProbe.cs
+@@ -0,0 +1,137 @@
++using System.Runtime.Versioning;
++using System.Text.Json;
++using AgentSpeed.Core;
++using AgentSpeed.Core.Traffic.Engine;
++using AgentSpeed.Core.Traffic.Windows;
++
++namespace AgentSpeed.Probe;
++
++// P0 spike: read-only process identity snapshots. No traffic monitor, transcript,
++// quota service, network, raw arguments or semantic delegation.
++internal static class P0ProcessProbe
++{
++    public static int Run(string[] args)
++    {
++        if (!OperatingSystem.IsWindows()) return 2;
++        int count = 1;
++        var requested = new HashSet<int>();
++        for (int i=0; i<args.Length; i++)
++        {
++            if (args[i] == "--watch" && i+1<args.Length && int.TryParse(args[++i], out var n) && n is >0 and <=120) count=n;
++            else if (args[i] == "--pid" && i+1<args.Length && int.TryParse(args[++i], out var pid) && pid>4) requested.Add(pid);
++            else { Console.Error.WriteLine("p0-processes [--watch N] [--pid PID]..."); return 2; }
++        }
++        return RunWindows(count, requested);
++    }
++
++    [SupportedOSPlatform("windows")]
++    private static int RunWindows(int count, HashSet<int> requested)
++    {
++        using var reader = new ProcessReader();
++        var platform = TrafficPlatform.CurrentWindows();
++        var rules = new AgentProcessRules(platform);
++        var instance = Guid.NewGuid().ToString("N");
++        var entries = new List<ProcessEntry>();
++        var paths = new Dictionary<ProcessIdentity,string>();
++        // Track only previously classified target identities; complete OS presence
++        // is independent of access to executable paths/arguments.
++        var known = new Dictionary<ProcessIdentity,(string Harness,int FirstMissing)>();
++        for (int seq=1; seq<=count; seq++)
++        {
++            bool complete = reader.List(entries);
++            if (!complete)
++            {
++                foreach(var key in known.Keys.ToArray()) known[key]=(known[key].Harness,0);
++                Console.WriteLine(JsonSerializer.Serialize(new {kind="p0_process_snapshot",collector_instance_id=instance,sequence=seq,snapshot_id=instance+"-"+seq,observed_at_ms=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),source="agentspeed-windows-p0",quality="unavailable",native_listing_complete=false,classification_degraded=true,scope=requested.Count>0?"controlled-fixture":"three-target-harnesses",rows=Array.Empty<object>(),exit_evidence=Array.Empty<object>()}));
++                if(seq<count) Thread.Sleep(1000);
++                continue;
++            }
++
++            var byPid = entries.ToDictionary(x=>x.Pid);
++            foreach(var stale in paths.Keys.Where(k=>!byPid.TryGetValue(k.Pid,out var e)||e.Identity!=k).ToArray()) paths.Remove(stale);
++            string PathOf(ProcessEntry e)
++            {
++                if (!paths.TryGetValue(e.Identity,out var path))
++                {
++                    path=reader.ExecutablePath(e)??"";
++                    if(path.Length>0) paths[e.Identity]=path;
++                }
++                return path;
++            }
++            List<ProcessEntry> Ancestors(ProcessEntry e)
++            {
++                var ancestors=new List<ProcessEntry>(); var seen=new HashSet<ProcessIdentity>{e.Identity};
++                for(int hop=0;hop<32;hop++)
++                {
++                    if(!byPid.TryGetValue(e.ParentPid,out var parent)||parent.StartUs>e.StartUs||!seen.Add(parent.Identity)) break;
++                    ancestors.Add(parent); e=parent;
++                }
++                return ancestors;
++            }
++
++            var targets=new Dictionary<ProcessIdentity,string>();
++            int missingPaths=0, missingArgs=0;
++            if(requested.Count>0)
++            {
++                foreach(var pid in requested)
++                    if(byPid.TryGetValue(pid,out var e)) targets[e.Identity]="controlled-fixture";
++            }
++            else
++            {
++                foreach(var e in entries)
++                {
++                    var path=PathOf(e); if(path.Length==0){missingPaths++;continue;}
++                    string name=platform.Name(path);
++                    if (!(name is "codex" or "kimi" or "kimi-code" or "mcode" or "minimax-code" || name.StartsWith("codex-",StringComparison.Ordinal) || rules.IsScriptHost(path))) continue;
++                    if(rules.IsDesktopApp(path)) continue;
++                    var ancestors=Ancestors(e);
++                    var source=rules.Source(path,()=> {
++                        if(!rules.IsScriptHost(path)) return null;
++                        var args=reader.Arguments(e);
++                        if(args is null) missingArgs++;
++                        return args;
++                    },ancestors.Select(PathOf).ToArray());
++                    var label=source switch {SourceKind.Codex=>"codex",SourceKind.Kimi=>"kimi-code",SourceKind.MinimaxCode=>"minimax-code",_=>null};
++                    if(label is not null) targets[e.Identity]=label;
++                }
++            }
++
++            // Only previously seen target identities may get a disappearance event.
++            // Unreadable paths are a discovery coverage gap, not a liveness gap.
++            foreach(var target in targets) known[target.Key]=(target.Value,0);
++            var exits=new List<object>();
++            foreach(var key in known.Keys.ToArray())
++            {
++                var state=known[key];
++                if(byPid.TryGetValue(key.Pid,out var observed)&&observed.Identity==key)
++                {
++                    known[key]=(state.Harness,0);
++                    continue;
++                }
++                if(state.FirstMissing==seq-1 && state.FirstMissing>0)
++                {
++                    exits.Add(new {pid=key.Pid,start_time_us=key.StartUs,harness=state.Harness,
++                        evidence="two_complete_native_listings_missing",first_missing_sequence=state.FirstMissing,second_missing_sequence=seq});
++                    known.Remove(key);
++                }
++                else known[key]=(state.Harness,seq);
++            }
++
++            // Only target identities and their verified OS ancestors leave the probe.
++            var relevant=new Dictionary<ProcessIdentity,ProcessEntry>();
++            foreach(var key in targets.Keys)
++            {
++                if(!byPid.TryGetValue(key.Pid,out var e)||e.Identity!=key) continue;
++                relevant[key]=e;
++                foreach(var a in Ancestors(e)) relevant[a.Identity]=a;
++            }
++            var rows=relevant.Values.OrderBy(e=>e.StartUs).ThenBy(e=>e.Pid).Select(e=>{
++                var ok=byPid.TryGetValue(e.ParentPid,out var parent)&&parent.StartUs<=e.StartUs&&parent.Identity!=e.Identity&&relevant.ContainsKey(parent.Identity);
++                return new {pid=e.Pid,start_time_us=e.StartUs,parent_pid=ok?(int?)parent.Pid:null,parent_start_time_us=ok?(long?)parent.StartUs:null,harness=targets.GetValueOrDefault(e.Identity),role=targets.ContainsKey(e.Identity)?"target":"ancestor"};
++            }).ToArray();
++            Console.WriteLine(JsonSerializer.Serialize(new {kind="p0_process_snapshot",collector_instance_id=instance,sequence=seq,snapshot_id=instance+"-"+seq,observed_at_ms=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),source="agentspeed-windows-p0",quality="complete_os_listing",native_listing_complete=true,classification_degraded=missingPaths>0||missingArgs>0,unreadable_paths=missingPaths,unreadable_candidate_argv=missingArgs,scope=requested.Count>0?"controlled-fixture":"three-target-harnesses",rows,exit_evidence=exits}));
++            if(seq<count) Thread.Sleep(1000);
++        }
++        return 0;
++    }
++}

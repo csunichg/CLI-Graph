@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "module_id": "codex",
+  "executable_basenames": [
+    "codex",
+    "codex-x86_64-pc-windows-msvc",
+    "codex-aarch64-pc-windows-msvc"
+  ]
+}

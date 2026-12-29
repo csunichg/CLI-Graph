@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+  <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  <EnableDefaultCompileItems>false</EnableDefaultCompileItems><UseAppHost>false</UseAppHost>
+  <Vendor Condition="'$(Vendor)'==''">codex</Vendor>
+  <AssemblyName>GraphSession-$(Vendor)</AssemblyName>
+  <DefineConstants>$(DefineConstants);CLI_GRAPH_ISOLATED_WINDOWS</DefineConstants>
+  <Upstream>../../../upstream/agent-speed/windows/src/AgentSpeed.Core</Upstream>
+ </PropertyGroup>
+ <PropertyGroup Condition="'$(Vendor)'=='codex'"><DefineConstants>$(DefineConstants);CLI_GRAPH_CODEX</DefineConstants></PropertyGroup>
+ <PropertyGroup Condition="'$(Vendor)'=='dsh'"><DefineConstants>$(DefineConstants);CLI_GRAPH_DSH</DefineConstants></PropertyGroup>
+ <PropertyGroup Condition="'$(Vendor)'=='kimi-code'"><DefineConstants>$(DefineConstants);CLI_GRAPH_KIMI</DefineConstants></PropertyGroup>
+ <Target Name="ValidateVendor" BeforeTargets="PrepareForBuild">
+  <Error Condition="'$(Vendor)'!='codex' And '$(Vendor)'!='dsh' And '$(Vendor)'!='kimi-code'" Text="Unsupported fixed vendor"/>
+ </Target>
+ <ItemGroup>
+  <Compile Include="IsolatedContracts.cs;IsolatedTextSession.cs;SafeTranscript.cs" />
+  <Compile Include="$(Upstream)/Parsing/TranscriptParser.cs;$(Upstream)/Parsing/ParsedResponse.cs;$(Upstream)/Parsing/TokenCounts.cs;$(Upstream)/Parsing/Deduper.cs;$(Upstream)/Parsing/JsonScan.cs;$(Upstream)/Parsing/PathText.cs;$(Upstream)/Parsing/Rfc3339.cs;$(Upstream)/Modes/ExecutionModes.cs;$(Upstream)/Modes/ExecutionModeNative.cs;$(Upstream)/IO/LineSplitter.cs" />
+ </ItemGroup>
+ <ItemGroup Condition="'$(Vendor)'=='codex'">
+  <Compile Include="$(Upstream)/Parsing/CodexParser.cs;$(Upstream)/Parsing/CodexLine.cs" />
+  <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
+ </ItemGroup>
+ <ItemGroup Condition="'$(Vendor)'=='dsh'">
+  <Compile Include="$(Upstream)/Parsing/DshParser.cs;$(Upstream)/Parsing/DshLine.cs" />
+  <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
+ </ItemGroup>
+ <ItemGroup Condition="'$(Vendor)'=='kimi-code'">
+  <Compile Include="$(Upstream)/Kimi/KimiParser.cs;$(Upstream)/Kimi/KimiLine.cs;$(Upstream)/Harnesses/HarnessJson.cs" />
+ </ItemGroup>
+</Project>

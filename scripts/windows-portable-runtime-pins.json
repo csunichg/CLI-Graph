@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "platform": "win32-x64",
+  "archives": [
+    {
+      "id": "node",
+      "version": "24.24.0",
+      "file": "node-v24.24.0-win-x64.zip",
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+      "checksum_source": "https://nodejs.org/dist/v24.24.0/SHASUMS256.txt",
+      "algorithm": "sha256",
+      "digest": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+      "prefix": "node-v24.24.0-win-x64/",
+      "destination": "core/tools/node"
+    },
+    {
+      "id": "dotnet-base",
+      "version": "10.0.16",
+      "file": "dotnet-runtime-10.0.16-win-x64.zip",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x64.zip",
+      "checksum_source": "https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json",
+      "algorithm": "sha512",
+      "digest": "49d59abed15d08c1369a9b8b4441dc472ef95a915d38c0c1090d0b2d6b5fa9e430cf4e6a410629afeab54dac4b3b0d102ebcdc07ae3930f5954dcf8fe0c30858",
+      "prefix": "",
+      "destination": "core/tools/dotnet10"
+    },
+    {
+      "id": "dotnet-desktop",
+      "version": "10.0.16",
+      "file": "windowsdesktop-runtime-10.0.16-win-x64.zip",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.zip",
+      "checksum_source": "https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json",
+      "algorithm": "sha512",
+      "digest": "081637c3a6da892d79d44b7590bbfb5d773788999b91b56dc3a944bc292f5c52a158861b3d71f685037702604aec89e48b2d938407d44b582eb80513de361a76",
+      "prefix": "",
+      "destination": "core/tools/dotnet10"
+    }
+  ],
+  "notices": [
+    {
+      "file": "wpf-LICENSE.TXT",
+      "url": "https://raw.githubusercontent.com/dotnet/wpf/v10.0.16/LICENSE.TXT",
+      "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+    },
+    {
+      "file": "winforms-THIRD-PARTY-NOTICES.TXT",
+      "url": "https://raw.githubusercontent.com/dotnet/winforms/v10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "5a412b38efae0b162dc0893b319023f4cd14a8985a0f9f9ae01ac052b37a36eb"
+    }
+  ]
+}

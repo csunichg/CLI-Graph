@@ -1,0 +1,17 @@
+diff --git a/linux/core/src/kimi_parser.cpp b/linux/core/src/kimi_parser.cpp
+index a85ae3a..b3c6bb4 100644
+--- a/linux/core/src/kimi_parser.cpp
++++ b/linux/core/src/kimi_parser.cpp
+@@ -216,6 +216,12 @@ void KimiParser::complete(const Line& line, std::int64_t time, ResponseSink& sin
+ void KimiParser::restoreMetadata() {
+     setSource(SourceKind::Kimi);
+     setSubagent(localAgent_ != "main");
++#ifdef CLI_GRAPH_ISOLATED_KIMI
++    // Standalone graph reader only consumes validated wire.jsonl descriptors.
++    // No implicit state.json reads or inferred main-agent parent relations.
++    parentPath_.reset();
++    return;
++#endif
+     parentPath_ = isSubagent() ? std::optional<std::string>(sessionFolder_ + "/agents/main/wire.jsonl") : std::nullopt;
+     const auto state = harness::readMetadata(sessionFolder_ + "/state.json", 512 * 1024);
+     if (!state) return;
