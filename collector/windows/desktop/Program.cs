@@ -320,15 +320,49 @@ internal sealed class WorkbenchForm : Form
                 if (!closing && !selfTest && ReferenceEquals(web, viewControl)) BeginInvoke(new Action(() => { if (!closing && ReferenceEquals(web, viewControl)) ShowFallback("独立窗口发生错误，可先打开浏览器版；若本地服务异常，请重新启动本地服务。", true); }));
             };
             stage = "local navigation";
-            var navigation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            EventHandler<CoreWebView2NavigationCompletedEventArgs> complete = (_, e) => navigation.TrySetResult(e.IsSuccess);
+            // WebView2 may finish an earlier, cancelled navigation after this one starts.
+            // Only the explicit new localhost document can satisfy the startup/restart gate.
+            Uri target = address ?? throw new InvalidOperationException("Missing local address");
+            ulong? navigationId = null;
+            int unrelatedCompletions = 0;
+            var navigation = new TaskCompletionSource<(bool Success, CoreWebView2WebErrorStatus Error)>(TaskCreationOptions.RunContinuationsAsynchronously);
+            EventHandler<CoreWebView2NavigationStartingEventArgs> started = (_, e) =>
+            {
+                if (!e.Cancel && navigationId == null &&
+                    Uri.TryCreate(e.Uri, UriKind.Absolute, out var requested) &&
+                    string.Equals(requested.AbsoluteUri, target.AbsoluteUri, StringComparison.Ordinal))
+                    navigationId = e.NavigationId;
+            };
+            EventHandler<CoreWebView2NavigationCompletedEventArgs> complete = (_, e) =>
+            {
+                if (navigationId.HasValue && e.NavigationId == navigationId.Value)
+                    navigation.TrySetResult((e.IsSuccess, e.WebErrorStatus));
+                else unrelatedCompletions++;
+            };
+            view.NavigationStarting += started;
             view.NavigationCompleted += complete;
-            web.Visible = true;
-            web.BringToFront();
-            view.Navigate(address.AbsoluteUri);
-            bool success = await navigation.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            view.NavigationCompleted -= complete;
-            if (!success || closing) { if (!closing) throw new InvalidOperationException("Local navigation failed"); return; }
+            try
+            {
+                web.Visible = true;
+                web.BringToFront();
+                // In the isolated restart test, queue a disallowed loopback navigation first.
+                // The existing guards cancel it; it must not become the new document result.
+                if (selfTest && restarting) view.Navigate("http://127.0.0.1:1/");
+                view.Navigate(target.AbsoluteUri);
+                var result = await navigation.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                if (closing) return;
+                if (!result.Success || !LocalNavigation(view.Source))
+                {
+                    if (selfTest) Console.Error.WriteLine("DESKTOP_LOCAL_NAVIGATION_STATUS " + result.Error);
+                    throw new InvalidOperationException("Local navigation failed");
+                }
+                if (selfTest) Console.WriteLine("DESKTOP_STARTUP_NAVIGATION_ID_OK ignored=" + unrelatedCompletions);
+            }
+            finally
+            {
+                view.NavigationStarting -= started;
+                view.NavigationCompleted -= complete;
+            }
             loading.Visible = false;
             tray.Text = "CLI Graph";
             recoveryActions.Visible = false;
