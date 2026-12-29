@@ -240,5 +240,10 @@ export default Object.freeze({
 "退出专注":"Exit focus",
 "按筛选后的节点卡片统计，不绘制合成关系。":"Counts filtered node cards only; no synthetic relationships are drawn." ,
 "图谱显示比例":"Graph scale",
-"空白区域水平拖动":"Drag empty space horizontally"
+"空白区域水平拖动":"Drag empty space horizontally" ,
+"进程资源":"Process resources",
+"暂无可核实的资源采样。":"No verified resource samples yet.",
+"CPU 以一个逻辑核心为 100%，多线程可超过 100%。内存为 RSS / 工作集，求和可能重复计入共享页，并非独占内存。未知不记为零，仅统计已验证进程身份。":"CPU counts one logical core as 100%; multi-threaded processes can exceed 100%. Memory is RSS / working set; sums may double-count shared pages, not exclusive memory. Unknown is not zero; only verified process identities are measured.",
+"进程资源明细":"Per-process resource details" ,
+"厂商报告的生成速率和当前上下文容量：暂无可核实字段。累计 Token、时间窗用量与任务记录跨度不能代表生成速度、上下文占用或剩余订阅额度。":"Provider-reported generation rate and current context capacity: no verified fields. Cumulative Tokens, usage windows and recorded task spans do not represent generation speed, context occupancy or remaining subscription quota."
 });

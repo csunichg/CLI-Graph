@@ -145,14 +145,14 @@
     <details id="usageDetails" open><summary class="panel-head"><div><div class="section-kicker">TOKEN USAGE</div><h2>Token 用量明细</h2><p>已观察的输入、输出及缓存，非订阅额度</p></div><span class="layout-badge">点击展开</span></summary>
       <div class="task-toolbar"><label>按<select id="usageGroup"><option value="module">工具</option><option value="task">有证据的任务</option><option value="session">会话</option><option value="workspace">当前工作区的会话</option><option value="model">模型（匿名编号）</option><option value="time">时间范围</option></select></label><span id="usageGroupHint" class="muted"></span></div>
       <div id="usageDetailRows" class="usage-detail-rows"></div>
-      <details id="usageExplanation" class="disclosure usage-explanation"><summary>统计口径</summary><p class="caption">总用量只加输入和输出，缓存、推理是分项。没有记录时显示未知而非零。当前工作区归组不代表过去的任务归属。</p></details>
+      <details id="usageExplanation" class="disclosure usage-explanation"><summary>统计口径</summary><p class="caption">总用量只加输入和输出，缓存、推理是分项。没有记录时显示未知而非零。当前工作区归组不代表过去的任务归属。</p><p class="caption">厂商报告的生成速率和当前上下文容量：暂无可核实字段。累计 Token、时间窗用量与任务记录跨度不能代表生成速度、上下文占用或剩余订阅额度。</p></details>
     </details>
   </section>
   <section class="panel session-panel">
     <div class="panel-head"><div><div class="section-kicker">SESSIONS</div><h2>可见会话</h2><p>只显示可确认的会话信息，不猜测会话属于哪个进程</p></div><span id="sessionHealth" class="badge neutral">–</span></div>
     <div id="sessionList" class="session-list"><p class="muted">等待采集</p></div>
   </section>
-  </section><section id="page-tools" class="workbench-page" data-workbench-page="tools" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / TOOLS</div><h1 tabindex="-1">工具与扩展</h1><p>查看已启用的采集模块和官方 CLI 获取方式。</p></div><section class="panel session-panel cli-help-panel">
+  <section class="panel session-panel"><details id="resourceDetails"><summary class="panel-head"><div><div class="section-kicker">PROCESS RESOURCES</div><h2>进程资源</h2><p id="resourceStatus">暂无可核实的资源采样。</p></div><span id="resourceState" class="badge neutral">未知</span></summary><p class="caption resource-caption">CPU 以一个逻辑核心为 100%，多线程可超过 100%。内存为 RSS / 工作集，求和可能重复计入共享页，并非独占内存。未知不记为零，仅统计已验证进程身份。</p><div id="resourceGroups" class="resource-groups"></div><details id="resourceRowsDetails" class="disclosure resource-caption"><summary>进程资源明细</summary><div id="resourceRows" class="resource-rows"></div></details></details></section></section><section id="page-tools" class="workbench-page" data-workbench-page="tools" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / TOOLS</div><h1 tabindex="-1">工具与扩展</h1><p>查看已启用的采集模块和官方 CLI 获取方式。</p></div><section class="panel session-panel cli-help-panel">
     <details id="cliHelpDetails" open><summary class="panel-head"><div><div class="section-kicker">MODULES &amp; TOOLS</div><h2>工具与功能模块</h2><p id="cliHelpSummary">查看 CLI 是否可用及官方安装帮助</p></div><span class="layout-badge">点击展开</span></summary>
       <div id="cliHelpList" class="cli-help-list"><p class="muted">等待安装检查信息。</p></div><p class="caption">查找启动器不等于验证 CLI 可以运行。安装帮助不会替你安装、改系统配置、登录或执行模型任务。</p>
     </details>

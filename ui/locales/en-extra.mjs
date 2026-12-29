@@ -63,5 +63,16 @@ export default Object.freeze({
 "点击查看详情":"Select for details",
 "展开此子树":"Expand this subtree",
 "折叠此子树":"Collapse this subtree",
-"仅隐藏已核实的 OS 后代；不改变进程或生成替代关系。":"Hide verified OS descendants only; no process change or replacement edges."
+"仅隐藏已核实的 OS 后代；不改变进程或生成替代关系。":"Hide verified OS descendants only; no process change or replacement edges." ,
+"CPU（单核心口径）":"CPU (one-core scale)",
+"内存 RSS / 工作集":"Memory RSS / working set",
+"上次记录":"Last recorded",
+"模拟资源数值，不代表本机用量。":"Simulated resources, not local usage.",
+"可核实部分":"Verified subset",
+"最近采样：":"Last sample: ",
+"CPU 采样覆盖：":"CPU sample coverage: ",
+"内存：":"Memory: ",
+"仅展示前 100 个进程，工具汇总包含全部可核实采样。":"Only the first 100 processes are listed; tool totals include all verified samples." ,
+"记录跨度：":"Recorded span: ",
+"回执跨度：":"Receipt span: "
 });
