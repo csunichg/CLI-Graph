@@ -37,7 +37,7 @@ try {
   let relativeTests = fs.readdirSync(path.join(root,'tests')).filter(name=>name.endsWith('.test.mjs')).sort().map(name=>`tests/${name}`);
   // The Darwin integration is experimental. Existing Windows/Linux module
   // install fixtures assert x64-specific asset names and are not Mac acceptance.
-  if(process.platform==='darwin')relativeTests=relativeTests.filter(p=>/tests\/(macos-sessions|macos-integration|receipt-flow|receipt-map|task-receipts|task-timeline|usage-snapshot|process-collapse|process-view|process-resources|project-view|problem-report)\.test\.mjs$/.test(p));
+  if(process.platform==='darwin')relativeTests=relativeTests.filter(p=>/tests\/(macos-sessions|macos-integration|migrate-selection|receipt-flow|receipt-map|task-receipts|task-timeline|usage-snapshot|process-collapse|process-view|process-resources|project-view|problem-report)\.test\.mjs$/.test(p));
   if (!relativeTests.length) throw new Error('No public unit tests found');
   run(process.execPath,['--test', ...relativeTests]);
   if (process.platform==='linux') run('python3',['-B','tests/linux-desktop-recovery-smoke.py']);
