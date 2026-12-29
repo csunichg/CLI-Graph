@@ -6,7 +6,7 @@
 
 CLI Graph is a local-first, read-only-by-default workbench for observing coding CLI processes, task metadata, observed token usage and diagnostics.
 
-[中文](README.zh-CN.md) · [Build from source](SOURCE-BUILD.md) · [Getting started](docs/INSTALL.md) · [Actions](https://github.com/csunichg/CLI-Graph/actions) · [Roadmap](ROADMAP.md)
+[中文](README.zh-CN.md) · [macOS preview · Apple Silicon](https://github.com/csunichg/CLI-Graph/blob/feat/macos-support/docs/INSTALL.md#macos) · [Build from source](SOURCE-BUILD.md) · [Getting started](docs/INSTALL.md) · [Actions](https://github.com/csunichg/CLI-Graph/actions) · [Roadmap](ROADMAP.md)
 
 ## Get started
 

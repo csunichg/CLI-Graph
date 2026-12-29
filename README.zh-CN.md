@@ -6,7 +6,7 @@
 
 CLI Graph 是本地优先、默认只读的可视化工作台，展示 CLI 进程、有证据的任务事件、Token 用量及诊断信息。
 
-[English](README.md) · [源码构建](SOURCE-BUILD.md) · [快速上手](docs/INSTALL.md) · [自动测试](https://github.com/csunichg/CLI-Graph/actions) · [路线图](ROADMAP.md)
+[English](README.md) · [macOS 预览版 · Apple Silicon](https://github.com/csunichg/CLI-Graph/blob/feat/macos-support/docs/INSTALL.md#macos) · [源码构建](SOURCE-BUILD.md) · [快速上手](docs/INSTALL.md) · [自动测试](https://github.com/csunichg/CLI-Graph/actions) · [路线图](ROADMAP.md)
 
 ## 开始使用
 
