@@ -5,20 +5,21 @@ using AgentSpeed.Core.Traffic.Monitor;
 namespace CliGraph.Windows;
 
 internal sealed record Rule(string Module,string Host,string Selector,string? Role,bool Script);
-internal sealed record Plan(int Count,string[] Modules,Rule[] Rules)
+internal sealed record Plan(int Count,string[] Modules,Rule[] Rules,bool DshDesktopWrapper)
 {
     private static bool Atom(string s,int max) => s.Length > 0 && s.Length <= max && Regex.IsMatch(s,@"\A[a-zA-Z0-9_.-]+\z");
     private static bool Id(string s) => s.Length <= 48 && Regex.IsMatch(s,@"\A[a-z][a-z0-9-]*\z");
     private static bool Suffix(string s) => s.Length <= 180 && Regex.IsMatch(s,@"\Anode_modules/(?:@[a-z0-9][a-z0-9_-]*/)?[a-z0-9][a-z0-9_.-]*/(?:[a-zA-Z0-9][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:js|mjs|cjs)\z");
     public static Plan Parse(string[] args)
     {
-        int count=1; var modules=new SortedSet<string>(StringComparer.Ordinal); var rules=new List<Rule>();
+        int count=1; bool dshDesktopWrapper=false; var modules=new SortedSet<string>(StringComparer.Ordinal); var rules=new List<Rule>();
         for(int i=0;i<args.Length;i++)
         {
             string flag=args[i];
             string Next() => ++i<args.Length ? args[i] : throw new ArgumentException();
             if(flag=="--watch") { if(!int.TryParse(Next(),out count)||count<1||count>120)throw new ArgumentException(); }
             else if(flag=="--module") { string id=Next(); if(!Id(id)||!modules.Add(id)||modules.Count>32)throw new ArgumentException(); }
+            else if(flag=="--dsh-desktop-wrapper") { if(dshDesktopWrapper)throw new ArgumentException(); dshDesktopWrapper=true; }
             else if(flag is "--native" or "--native-role" or "--script" or "--script-role")
             {
                 string id=Next(); bool script=flag.StartsWith("--script",StringComparison.Ordinal);
@@ -29,8 +30,8 @@ internal sealed record Plan(int Count,string[] Modules,Rule[] Rules)
             }
             else throw new ArgumentException();
         }
-        if(!modules.Contains("codex")||modules.Any(m=>!rules.Any(r=>r.Module==m))||rules.Any(r=>!modules.Contains(r.Module)))throw new ArgumentException();
-        return new Plan(count,modules.ToArray(),rules.ToArray());
+        if(!modules.Contains("codex")||modules.Any(m=>!rules.Any(r=>r.Module==m))||rules.Any(r=>!modules.Contains(r.Module))||(dshDesktopWrapper&&!modules.Contains("dsh")))throw new ArgumentException();
+        return new Plan(count,modules.ToArray(),rules.ToArray(),dshDesktopWrapper);
     }
 }
 
@@ -48,22 +49,34 @@ internal sealed class ProcessSampler(Plan plan, string instance)
     // Only the first script selector is used for optional JS-based CLIs.
     // Known Store/desktop Codex executables do not belong to the CLI-only core.
     private static bool DesktopCodex(string p)=>p.Contains("/windowsapps/openai.codex_",StringComparison.Ordinal)||p.Contains("/windowsapps/openai.codex",StringComparison.Ordinal)||p.Contains("/codex/resources/app/",StringComparison.Ordinal)||p.Contains("/programs/codex/",StringComparison.Ordinal);
+    // The observed DSH Windows desktop CLI invokes its own Electron binary
+    // in Node mode with one fixed flag and a sibling packaged script. Never
+    // search the remaining arguments: these can contain private prompt text.
+    private static bool IsDshDesktopCli(string executable,IReadOnlyList<string>? argv)
+    {
+        if(argv is not {Count:>=3}||argv[1]!="--expose-internals"||!AbsoluteSelector(executable)||!AbsoluteSelector(argv[2]))return false;
+        string directory=executable[..executable.LastIndexOf('/')];
+        return Normalize(argv[2])==directory+"/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js";
+    }
     private (string Harness,string? Role)? Match(IProcessInspector reader, ProcessEntry e,ref bool degraded)
     {
         string? absolute=reader.ExecutablePath(e);
         if(string.IsNullOrEmpty(absolute)){degraded=true;return null;}
         string p=Normalize(absolute),name=Name(p);
         var candidates=plan.Rules.Where(r=>r.Script?r.Host==name:r.Selector.ToLowerInvariant()==name).ToArray();
-        if(candidates.Length==0)return null;
+        bool dshDesktop=plan.DshDesktopWrapper&&p.EndsWith("/deepseek harness.exe",StringComparison.Ordinal)&&AbsoluteSelector(p);
+        if(candidates.Length==0&&!dshDesktop)return null;
         if(DesktopCodex(p))candidates=candidates.Where(r=>r.Module!="codex").ToArray();
-        if(candidates.Length==0)return null;
+        if(candidates.Length==0&&!dshDesktop)return null;
         IReadOnlyList<string>? argv=null;
-        if(candidates.Any(r=>r.Script||r.Role=="codex_native"))
+        if(dshDesktop||candidates.Any(r=>r.Script||r.Role=="codex_native"))
         {
             argv=reader.Arguments(e); if(argv is null)degraded=true;
         }
-        var matches=candidates.Where(r=>!r.Script||(argv is {Count:>=2}&&AbsoluteSelector(argv[1])&&Normalize(argv[1]).EndsWith("/"+r.Selector.ToLowerInvariant(),StringComparison.Ordinal)))
-            .Select(r=>(r.Module,r.Role)).Distinct().ToArray();
+        var matching=candidates.Where(r=>!r.Script||(argv is {Count:>=2}&&AbsoluteSelector(argv[1])&&Normalize(argv[1]).EndsWith("/"+r.Selector.ToLowerInvariant(),StringComparison.Ordinal)))
+            .Select(r=>(r.Module,r.Role)).ToList();
+        if(dshDesktop&&IsDshDesktopCli(p,argv))matching.Add(("dsh",null));
+        var matches=matching.Distinct().ToArray();
         if(matches.Length!=1){if(matches.Length>1)degraded=true;return null;}
         var m=matches[0];
         string? role=m.Role;
