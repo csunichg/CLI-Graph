@@ -1,0 +1,64 @@
+name: Public source verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    name: Ubuntu 24.04 / x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.24.0'
+      - name: Fetch pinned public upstream
+        shell: bash
+        run: |
+          git init upstream/agent-speed
+          git -C upstream/agent-speed fetch --depth=1 https://github.com/zoefix/agent-speed.git 7c3a6373a0f688965d553614e3e44c872e9bafeb
+          git -C upstream/agent-speed checkout --detach FETCH_HEAD
+          test "$(git -C upstream/agent-speed rev-parse HEAD)" = 7c3a6373a0f688965d553614e3e44c872e9bafeb
+          git -C upstream/agent-speed apply ../../patches/agentspeed/p3-linux-scoped-reader.patch
+      - name: Build native process collector from source
+        run: bash collector/linux/build-modular.sh
+      - name: Run public unit, recovery and controlled native smoke tests
+        run: node scripts/verify-public.mjs --native
+  windows:
+    name: Windows Server 2025 / x64
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - name: Fetch pinned public upstream
+        shell: pwsh
+        run: |
+          git init upstream/agent-speed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream/agent-speed fetch --depth=1 https://github.com/zoefix/agent-speed.git 7c3a6373a0f688965d553614e3e44c872e9bafeb
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream/agent-speed checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C upstream/agent-speed rev-parse HEAD) -ne '7c3a6373a0f688965d553614e3e44c872e9bafeb') { throw 'Pinned upstream mismatch' }
+      - name: Build native process collector from source
+        run: dotnet build collector/windows/ModularWindowsProbe.csproj -c Release -o build/modular-windows-probe
+      - name: Run public unit and controlled native smoke tests
+        run: node scripts/verify-public.mjs --native

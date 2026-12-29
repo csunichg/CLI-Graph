@@ -78,7 +78,7 @@ function makeWorker({root,id,version,integrity,mode,onMessage,onDone}){
 }
 export class ConsumerSetup{
  constructor(root,{fetchFn=fetch,clock=now,preflight=installPreflight,workerFactory=makeWorker,enableModule=null,onStart=null,catalog=readOnlyCliCatalog}={}){
-  this.root=path.resolve(root);safeDir(this.root);this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
+  this.root=path.resolve(root);safeDir(this.root);this.officialOnly=fs.existsSync(path.join(this.root,'tools','node','CLI-GRAPH-NODE-ONLY.txt'));this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
  }
  start(){if(this.started)return this.snapshot();this.started=true;
   if(typeof this.enableModule==='function')for(const e of this.catalog().clis.filter(e=>ids.has(e.id)&&e.id!=='codex')){try{const m=moduleInfo(this.root,e.id);if(m.state==='installed_disabled'||m.state==='bundled_available'&&e.launcher_status==='launcher_found_version_unverified')this.enable(e.id);}catch(e){this.lastError=knownError(e);}}
@@ -86,10 +86,11 @@ export class ConsumerSetup{
   this.cachedEntries=null;return this.snapshot();}
  snapshot(){
   if(!this.cachedEntries||this.clock()-this.cacheAt>=3000){this.cachedEntries=this.catalog().clis.filter(e=>ids.has(e.id)).map(e=>({id:e.id,name:e.name,package:e.package,official_help:e.url,launcher_status:e.launcher_status,installed:installedRecords(this.root,e.id),module:moduleInfo(this.root,e.id).state}));this.cacheAt=this.clock();}
-  return {enabled:true,started:this.started,preparing:this.preparing,job:this.job?{...this.job.public,running:this.job.running}:null,entries:structuredClone(this.cachedEntries),last_error:this.lastError};
+  return {enabled:true,installation_mode:this.officialOnly?'official_help_only':'isolated_install',started:this.started,preparing:this.preparing,job:this.job?{...this.job.public,running:this.job.running}:null,entries:structuredClone(this.cachedEntries),last_error:this.lastError};
  }
  async prepare(id){
   checkId(id);if(!this.started||this.preparing||this.job?.running)throw Error('SETUP_BUSY_OR_NOT_STARTED');
+  if(this.officialOnly)throw Error('NPM11_RUNTIME_REQUIRED');
   if(this.catalog().clis.find(e=>e.id===id)?.launcher_status==='launcher_found_version_unverified')throw Error('CLI_ALREADY_FOUND');
   this.preparing=true;this.lastError=null;this.plans.clear();
   try{
@@ -111,6 +112,7 @@ export class ConsumerSetup{
  }
  begin(key){
   if(!this.started||this.job?.running||this.preparing||!opaque(key))throw Error('SETUP_BUSY_OR_CONFIRMATION_REQUIRED');
+  if(this.officialOnly)throw Error('NPM11_RUNTIME_REQUIRED');
   const p=this.plans.get(key);this.plans.clear();
   if(!p||p.expires<=this.clock()||!p.compatible)throw Error('SETUP_PLAN_EXPIRED_OR_INVALID');
   return this.#run(p,'install');

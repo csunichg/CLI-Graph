@@ -88,3 +88,13 @@ test('consumer network inherits only explicit credential-free proxy and safe kno
  assert.equal(a.proxy,'http://127.0.0.1:9999/');assert.equal(a.workerEnv.NODE_USE_ENV_PROXY,'1');assert.ok(!JSON.stringify(a).includes('secret'));assert.ok(!Object.hasOwn(a.workerEnv,'NODE_OPTIONS'));
  const b=consumerNetwork({HTTPS_PROXY:'https://example.invalid/suspicious?x=1',NPM_TOKEN:'secret'});assert.equal(b.proxy,null);assert.deepEqual(b.workerEnv,{});
 });
+test('Node-only portable package offers official help and refuses a network install plan',async()=>{
+ const root=temporary();try{
+  const node=path.join(root,'tools','node');fs.mkdirSync(node,{recursive:true});fs.writeFileSync(path.join(node,'CLI-GRAPH-NODE-ONLY.txt'),'Node-only fixture');
+  let fetches=0,workers=0;
+  const setup=new ConsumerSetup(root,{catalog:missing,fetchFn:async()=>{fetches++;throw Error('NO_NETWORK');},preflight:check,workerFactory:()=>{workers++;}});
+  setup.start();assert.equal(setup.snapshot().installation_mode,'official_help_only');
+  await assert.rejects(()=>setup.prepare('codex'),/NPM11_RUNTIME_REQUIRED/);assert.equal(fetches,0);assert.equal(workers,0);
+  assert.throws(()=>setup.begin('0'.repeat(64)),/NPM11_RUNTIME_REQUIRED/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

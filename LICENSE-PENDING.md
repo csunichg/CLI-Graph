@@ -1,7 +1,7 @@
-# License and distribution
+# License and distribution status
 
-The project owner selected the standard MIT License for new CLI Graph material, with first-party copyright attribution **2026 M3artyer**. See [LICENSE](LICENSE). Existing third-party material retains its original rights and notices, as documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The new first-party source is licensed under the standard [MIT License](LICENSE), copyright 2026 M3artyer. Third-party material retains its original rights and [notices](THIRD_PARTY_NOTICES.md).
 
-The free GitHub organization `csunichg` has been created; it is the intended community repository owner. This source preview is distinct from the historical private binary candidates. Distribution of compiled binary releases requires separate verification and review.
+The source repository is public at [csunichg/CLI-Graph](https://github.com/csunichg/CLI-Graph). Source publication does not certify binary packages. Fresh binaries need exact checksums, dependency/license review and artifact-specific acceptance before public distribution; see [validation scope](RELEASE-CANDIDATE.md).
 
-Previously built private RC2 packages and their trusted manifests predate this source-license change. Do not modify or silently rehash their bytes. Rebuild new MIT-labeled packages and their trusted indexes in an isolated staging directory before distributing them externally; the final binary dependency and redistribution review remains separate. Historical pre-license bundles are not public distribution artifacts.
+Older private test packages remain historical evidence, not public release assets. The filename of this page is retained for compatibility with earlier documentation; the first-party MIT license selection is no longer pending.

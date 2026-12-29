@@ -1,14 +1,34 @@
-# CLI Graph v0.5.3 desktop preview — acceptance notes
+# Validation scope
 
-This merged source retains the accepted v0.5.1 compact workbench and integrates native desktop reliability, an explicitly scoped task/Token monitoring mode and installation guidance. The project owner selected standard MIT for new project source (copyright 2026 M3artyer; see [LICENSE](LICENSE)). Source and published binary downloads are separate deliverables; third-party rights remain as documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+CLI Graph is currently a public **source preview**, not a public binary release. This page distinguishes implemented features, earlier private engineering tests, and independently reproducible current checks.
 
-## Verified engineering scope
+## Historical engineering results (v0.5.3)
 
-- Merged source passed 196/196 Node tests, 11/11 Linux recovery tests, and seven actual browser test suites with 1440/390 layout, consent/cancel, user-driven recheck and reconnect. No model calls in these suites. Subsequent pre-release audit fixed a legacy Windows developer-launcher privacy default: session observation is opt-in, and the three historical real-session smoke tests refuse without explicit confirmation. All 197 Node tests and 11 Linux recovery tests passed after the fix; the three no-consent refusal cases also passed. No private session data was read in this audit.
-- A complete Windows v0.5.3 portable desktop candidate was assembled from verified immutable native shell and reviewed core/UI files. Actual Windows native Kimi scope fixture observed one synthetic response with 13,625 known tokens (12,544 cached input already included), exactly the selected session partition, and stopped/cleared on switching back to basic. Actual Edge scope/install/layout suites and four native shell modes passed: simulated missing WebView2, export block/cancel and isolated save, notification guard, tray, explicit fresh paused restart and owned shutdown. No real historical session reads or vendor installs. Actual OS notification/Save As user interaction and a separate device without installed WebView2 remain manual verification gates.
-- Linux v0.5.3 portable tar.gz: validated immutable package files, controller/explicit consent/EOF shutdown, dependency report, scoped synthetic Kimi native fixture, and headless tray controller. Optional native tray mode requires consent and a compatible host; losing that host stops the same owned graph. Actual Ubuntu 24.04 WSLg native GTK/WebKit window rendered, validated all five views, and closed the owned service cleanly. The 117-path RC2 archive includes native title/shortcut icon PNG. Private D-Bus SNI registration/menu/pause/resume/host-loss tests passed; RC3 adds a self-contained SNI ARGB32 logo; in actual WSLg stock XFCE, icon rendering, consent-gated registration, native-window hide and actual panel exit stopping the owned process passed. Physical click-to-restore remains unverified; D-Bus activation protocol passed. No universal Linux distribution compatibility claim.
-- Actual model evidence: previous one Kimi Flash test verified synthetic result, lifecycle receipts and native Token usage. Codex one low-effort attempt timed out (network diagnostic found Responses WebSocket timeout). One additional DSH Flash configured CLI attempt returned failure, no verified model result/usage. Authenticated failure and return-status receipts were recorded. No more model retries. The later, separately authorized one-attempt MiniMax Code Flash test consumed the verified Kimi synthetic output explicitly forwarded by the local controller. The real worker PID, exit 0, five authenticated lifecycle events, exact transformed result and result-file integrity passed. The vendor CLI returned two identical structured summaries (inputTokens 184, outputTokens 53, totalTokens 621); count the duplicate once and do not aggregate the subtotals or infer missing categories. This verifies the scoped real Kimi→MiniMax controller-mediated chain, not an automatic vendor-native delegation claim. Codex and DSH remain provider-specific unresolved tests; the monitoring application and recovery tests are independent of provider connectivity. A separate MiniMax native-module mismatch diagnosis reproduced ABI 127 versus 137. Isolated Node 22.24.0 ABI127 successfully loaded SQLite in memory, and provider list and CLI version passed; that compatibility-only test made no model call; the separate, later single MiniMax Flash model test is recorded above.
+The source-preview audit reported 197 Node tests, 11 Linux recovery tests and 14 packaging rejection checks passing after a privacy-default fix. Earlier Windows and Linux candidates exercised native startup, welcome consent, five views, pause/recovery and scoped synthetic session data; the Linux GUI device was Ubuntu 24.04 WSLg. The Linux XFCE tray also rendered its icon and stopped the owned Graph when the host exited.
 
-## Distribution status
+These are reports about specific earlier source/device inputs, not CI results for every current commit or assurance that new binaries are identical. See the [archived detailed acceptance record](docs/archive/v0.5.3-acceptance.md).
 
-Windows and Linux private portable test packages exist. This repository contains reviewed source and docs; historical private binary assets are not included. New source licensing is resolved; a separately reviewed source-only public release requires repository/visibility/publication approval, privacy review and accurate documentation of current limitations. The existing private portable artifacts and their pinned descriptors/indexes precede the licensing decision and are preserved byte-for-byte; new licensed package builds must regenerate their metadata/indices in fresh staging. External binary distribution additionally requires final-artifact dependency/notices and tested-platform acceptance; the private binaries are not automatically cleared by source publication. Provider connection errors are not successful task transfers, and cache is not added a second time to known Token counts.
+## Independent reproduction
+
+Use [SOURCE-BUILD.md](SOURCE-BUILD.md) to reproduce the baseline model-free tests on a fresh checkout. Consult [GitHub Actions](https://github.com/csunichg/CLI-Graph/actions) for actual public runs when available, with commit and platform. Report failures and unsupported paths rather than treating fixture checks as live model validation.
+
+## Provider-specific live model evidence
+
+| Vendor / path | Historical result | Scope |
+|---|---|---|
+| Kimi Flash | Passed | Verified synthetic result; structured usage and receipts |
+| MiniMax Flash | Passed | Consumed the exact Kimi result explicitly forwarded by a local controller; verified result, actual PID and lifecycle receipts |
+| Codex | Unresolved | One authorized low-effort attempt timed out; no verified model result or usage |
+| DSH Flash | Unresolved | One authorized attempt failed; no verified model result or usage |
+
+The Kimi → MiniMax result verifies that one controller-mediated chain, not automatic vendor-to-vendor transfer or all combinations. Model connectivity failures are separate from passive process-observation checks. Further model tests need explicit bounded authorization and are not part of CI.
+
+## Outstanding gates
+
+- Clean source builds and publicly inspectable CI results.
+- Fresh reviewed Windows / Linux binary packages, dependency/license checks, archive hashes, tests on the exact artifacts and public release.
+- Actual Windows missing-WebView2 on a device without it, native OS notifications and manual Save As; Linux physical click-to-restore and more distro/device combinations.
+- Broader provider compatibility and unresolved live model connectivity.
+- No macOS or ARM support claim.
+
+No public installation package is available yet. The old private archives are not release assets. See [Roadmap](ROADMAP.md).

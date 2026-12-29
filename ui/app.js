@@ -554,7 +554,7 @@ function renderConsumer(){
  const status=consumerLocalMessage||(!c.started?'开始使用后可选择工具。':'');
  $('consumerSetupStatus').textContent=status+(job?' '+(names[job.id]||job.id)+' '+job.version+' · '+(consumerState[job.state]||'状态未知')+(job.error?'。'+consumerError(job.error):'')+(job.observation_note?'。CLI 安装记录已保存；观测模块需另行启用。':''):'');
  renderInstallGuidance(c,job,busy);
- const key=JSON.stringify([c.entries,current.module_catalog,busy,c.started,job?.id,job?.state]);
+ const key=JSON.stringify([c.entries,current.module_catalog,busy,c.started,c.installation_mode,job?.id,job?.state]);
  if(key===consumerKey)return;consumerKey=key;
  const holder=$('consumerToolCards'),expanded=new Set([...holder.querySelectorAll('.consumer-tool-detail[open]')].map(n=>n.dataset.cli));holder.replaceChildren();
  for(const item of c.entries||[]){
@@ -567,7 +567,10 @@ function renderConsumer(){
   const detail=elem('details',undefined,'consumer-tool-detail disclosure');detail.dataset.cli=id;detail.open=expanded.has(id);detail.append(elem('summary','详情'));
   const info=elem('div',undefined,'consumer-tool-info');info.append(elem('small',found?'检测到启动器 · 版本未核实':installed?'本地安装 '+installed.version:'未检测到可用启动器，不代表未安装。刚安装的工具可能需要重新打开 CLI Graph 才能找到；也可查看官方帮助。','muted'),elem('small',enabled?'进程观察已开启':'进程观察未开启','muted'));
   function add(label,action,version=null,primary=false){const b=elem('button',label,primary?'consumer-install-button':undefined);b.type='button';b.disabled=busy||!c.started;b.addEventListener('click',()=>consumerAction(action,id,version));actions.append(b);}
-  if(!found&&!installed)add('安装 CLI','install',null,true);
+  if(!found&&!installed){
+   if(c.installation_mode==='official_help_only'){const a=elem('a','官方安装','button-link consumer-install-button');a.href=officialCliLinks[id];a.target='_blank';a.rel='noopener noreferrer';actions.append(a);info.append(elem('small','此便携版未内置 npm；请通过官方说明安装，随后返回重新检测。','muted'));}
+   else add('安装 CLI','install',null,true);
+  }
   if(installed){add('检查版本','verify',installed.version);add('打开文件夹','open',installed.version);if(!installed.launcher)info.append(elem('small','此安装没有自动启动入口，可查看官方帮助','muted'));}
   if(!enabled&&['bundled_available','installed_disabled'].includes(item.module))add('启用观察','enable');
   if(!enabled&&item.module==='not_available_or_unsafe')info.append(elem('small','此版本未包含独立观测模块','muted'));
