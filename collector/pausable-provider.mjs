@@ -106,6 +106,11 @@ export class ConsumerMonitorMode{
   if(typeof this.onCodexSelection!=='function')throw Error('GUIDED_SCOPE_UNAVAILABLE');
   this.codexEnabled=ids.includes('codex');this.onCodexSelection(this.codexEnabled);this.processEnabled.splice(0,this.processEnabled.length,...ids.filter(id=>id!=='codex'));this.cache=null;this.revision++;
  }
+ reopenGuide(){
+  if(this.provider.running||!this.provider.paused||this.blocked())throw Error('GUIDE_PAUSE_REQUIRED');
+  if(typeof this.onCodexSelection!=='function')throw Error('GUIDED_SCOPE_UNAVAILABLE');
+  this.provider.reconfigure(this.basicFactory);this.selected=[];this.codexEnabled=false;this.onCodexSelection(false);this.processEnabled.splice(0);this.cache=null;this.revision++;
+ }
  processModuleAdded(id){
   if(!scopes.includes(id))throw Error('UNKNOWN_CLI');
   const codex=id==='codex';

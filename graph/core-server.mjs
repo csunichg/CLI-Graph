@@ -23,6 +23,7 @@ async function main(){
  let consumerSetup=null,consumerMonitorMode=null;
  if(consumer){
   provider.paused=true; // Welcome screen: do not start native observation yet.
+  const {ConsumerPreferences}=await import('../modules/consumer-preferences.mjs');
   const {ConsumerSetup}=await import('../modules/consumer-setup.mjs');
   let store=null,sessionFactory=null; // metadata-only preflight; no observer is started here
   try{
@@ -31,7 +32,8 @@ async function main(){
    store=new NativeSessionStore(root);sessionFactory=ids=>new IsolatedLinuxDistribution({dlcs,codexEnabled,sessionDlcs:ids.filter(id=>id!=='codex'),sessionModules:ids});
   }catch{} // Process-only packages remain usable.
   consumerMonitorMode=new ConsumerMonitorMode({root,provider,basicFactory:factory,sessionFactory,store,processEnabled:dlcs,codexEnabled,onCodexSelection:on=>{codexEnabled=on;},started:()=>consumerSetup?.started===true,blocked:()=>consumerSetup?.preparing||consumerSetup?.job?.running===true});
-  consumerSetup=new ConsumerSetup(root,{configureScope:ids=>consumerMonitorMode.configureInitialScope(ids),onStart:()=>{if(provider.paused)provider.resume();},enableModule:id=>consumerMonitorMode.processModuleAdded(id)});
+  consumerSetup=new ConsumerSetup(root,{preferences:(!codexEnabled||dlcs.length)?null:new ConsumerPreferences(root),reopenScope:()=>consumerMonitorMode.reopenGuide(),configureScope:ids=>consumerMonitorMode.configureInitialScope(ids),onStart:()=>{if(provider.paused)provider.resume();},enableModule:id=>consumerMonitorMode.processModuleAdded(id)});
+  consumerSetup.restore();
  }
  let app,stopping=false;const stop=async()=>{if(stopping)return;stopping=true;if(trayControl){process.stdin.pause();process.stdin.destroy();}await app.stop();process.exitCode=0;};app=await startGraphServer(provider,{port,historyDays,consumerSetup,consumerMonitorMode,receiptActors:receipts?['local-controller',...(codexEnabled?['codex']:[]),...new Set(dlcs)]:null,onShutdown:trayControl?stop:null});console.log('GRAPH_READY '+app.url);if(receipts)console.log('GRAPH_RECEIPT_CAPABILITY '+app.receiptToken);
  if(open){try{const p=spawn('xdg-open',[app.url],{detached:true,stdio:'ignore'});p.on('error',()=>console.error('OPEN_BROWSER_MANUALLY'));p.unref();}catch{console.error('OPEN_BROWSER_MANUALLY');}}
