@@ -35,6 +35,27 @@ internal static class SelfTest
         var b=new ProcessSampler(withDsh,"fixture2");
         var t=Snap(b,1);Check(t.GetProperty("rows").EnumerateArray().Any(r=>r.GetProperty("pid").GetInt32()==103&&r.GetProperty("harness").GetString()=="dsh"));
         Check(!t.GetProperty("rows").EnumerateArray().Any(r=>r.GetProperty("pid").GetInt32()==106));
+        // Strictly match the desktop CLI's fixed host, flag and same-directory
+        // packaged script. A graphical app, arbitrary later arg, wrong root,
+        // or unrelated executable must not become a DSH graph node.
+        string[] dshArgs=["--module","dsh","--module","codex",..core.Rules.SelectMany(r=>r.Script?new[]{"--script-role",r.Module,r.Host,r.Selector,r.Role!}:new[]{"--native-role",r.Module,r.Selector,r.Role!}),"--script","dsh","node","node_modules/@deepseek-ai/dsh/lib/bin.js"];
+        var desktop=Plan.Parse([..dshArgs,"--dsh-desktop-wrapper"]);
+        try { Plan.Parse(["--module","codex","--native-role","codex","codex","codex_native","--dsh-desktop-wrapper"]); Check(false); } catch(ArgumentException) {}
+        try { Plan.Parse([..dshArgs,"--dsh-desktop-wrapper","--dsh-desktop-wrapper"]); Check(false); } catch(ArgumentException) {}
+        string host=@"C:\Apps\DeepSeek Harness\DeepSeek Harness.exe", script=@"C:\Apps\DeepSeek Harness\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-desktop-host\lib\cli.js";
+        for(int pid=201;pid<=207;pid++){f.Entries.Add(new(pid,100,100+pid));f.Paths[pid]=pid==207?@"C:\Apps\DeepSeek Harness\unrelated.exe":host;}
+        f.Args[201]=[host,"--expose-internals",script,"raw-secret-prompt"];
+        f.Args[202]=[host,"--type=renderer",script];
+        f.Args[203]=[host,"--expose-internals",@"D:\Other\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-desktop-host\lib\cli.js"];
+        f.Args[204]=[host,"--expose-internals","ignored",script];
+        f.Args[205]=[host,"--expose-internals",script+".bak"];
+        f.Args[206]=[host,"--expose-internals",script.Replace(@"\resources\",@"\other\..\resources\")];
+        f.Args[207]=[host,"--expose-internals",script];
+        f.Reads.Clear(); Check(!Snap(b,2).GetProperty("rows").EnumerateArray().Any(r=>r.GetProperty("pid").GetInt32()>=201)); Check(!f.Reads.Any(pid=>pid>=201));
+        var ds=Snap(new ProcessSampler(desktop,"desktop-fixture"),1);var desktopRows=ds.GetProperty("rows").EnumerateArray().Where(r=>r.GetProperty("pid").GetInt32()>=201).ToArray();
+        Check(desktopRows.Length==1&&desktopRows[0].GetProperty("pid").GetInt32()==201&&desktopRows[0].GetProperty("harness").GetString()=="dsh");
+        Check(!ds.GetRawText().Contains("raw-secret")&&!ds.GetRawText().Contains("app.asar")&&!f.Reads.Contains(207));
+        f.Entries.RemoveAll(e=>e.Pid>=201);
         f.Entries.RemoveAll(e=>e.Pid==102);
         Check(Snap(a,2).GetProperty("exit_evidence").GetArrayLength()==0);
         f.Complete=false;Check(!Snap(a,3).GetProperty("native_listing_complete").GetBoolean());

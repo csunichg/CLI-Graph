@@ -24,6 +24,9 @@ export function nativeProcessPlan({dlcs=[],readFile=p=>fs.readFileSync(p,'utf8')
   const data=id!=='codex'&&loadDlc?loadDlc(id):JSON.parse(readFile(paths.get(id)));
   compileDiscoveryRules(id,data); // strictly validate before native arg construction
   for(const r of data.script_processes)for(const host of r.hosts)ruleArgs.push(...(id==='codex'?['--script-role',id,host,r.script_suffix,'codex_launcher']:['--script',id,host,r.script_suffix]));
+  // The official Windows desktop wrapper is not a generic JS host. Select a
+  // fixed native classifier only when the authenticated DSH DLC is enabled.
+  if(platform==='win32'&&id==='dsh')ruleArgs.push('--dsh-desktop-wrapper');
   modules.push(...['--module',id]);
  }
  return {enabled,arguments:[...modules,...ruleArgs],catalog:CATALOG.map(c=>({id:c.id,display_name:c.display_name,kind:c.kind,status:enabled.includes(c.id)?'enabled_development':'not_enabled',enabled:enabled.includes(c.id),capabilities:enabled.includes(c.id)?['process_discovery']:[]}))};

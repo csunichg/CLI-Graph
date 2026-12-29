@@ -20,12 +20,16 @@ async function watch(dlcs,seconds,onRow){
 try{
  const codex=path.join(tmp,'codex.exe');fs.copyFileSync(process.execPath,codex);
  const dsh=path.join(tmp,'node_modules','@deepseek-ai','dsh','lib','bin.js');fs.mkdirSync(path.dirname(dsh),{recursive:true});fs.writeFileSync(dsh,'setTimeout(()=>{},30000);\n');
- const c=launch(codex,['-e','setTimeout(()=>{},30000)']),d=launch(process.execPath,[dsh]);await sleep(700);
- assert.ok(c.pid&&d.pid&&c.exitCode===null&&d.exitCode===null);
- await watch([],2,raw=>{assert.ok(raw.rows.some(r=>r.pid===c.pid&&r.harness==='codex'));assert.ok(!raw.rows.some(r=>r.pid===d.pid&&r.harness==='dsh'));});
+ // Controlled stand-in for the official desktop wrapper: no vendor executable
+ // or model is used; a copy of Node hosts a timer at the exact packaged path.
+ const desktop=path.join(tmp,'DeepSeek Harness.exe');fs.copyFileSync(process.execPath,desktop);
+ const packaged=path.join(tmp,'resources','app.asar','dsh','node_modules','@deepseek-ai','dsh-desktop-host','lib','cli.js');fs.mkdirSync(path.dirname(packaged),{recursive:true});fs.writeFileSync(packaged,'setTimeout(()=>{},30000);\n');
+ const c=launch(codex,['-e','setTimeout(()=>{},30000)']),d=launch(process.execPath,[dsh]),dd=launch(desktop,['--expose-internals',packaged]),lookalike=launch(desktop,[packaged]);await sleep(700);
+ assert.ok([c,d,dd,lookalike].every(p=>p.pid&&p.exitCode===null));
+ await watch([],2,raw=>{assert.ok(raw.rows.some(r=>r.pid===c.pid&&r.harness==='codex'));assert.ok(!raw.rows.some(r=>[d.pid,dd.pid,lookalike.pid].includes(r.pid)&&r.harness==='dsh'));});
  let exited=false;
- await watch(['dsh'],5,(raw,i)=>{if(i===1){assert.ok(raw.rows.some(r=>r.pid===c.pid&&r.harness==='codex'));assert.ok(raw.rows.some(r=>r.pid===d.pid&&r.harness==='dsh'));d.kill();}
+ await watch(['dsh'],5,(raw,i)=>{if(i===1){assert.ok(raw.rows.some(r=>r.pid===c.pid&&r.harness==='codex'));assert.ok(raw.rows.some(r=>r.pid===d.pid&&r.harness==='dsh'));assert.ok(raw.rows.some(r=>r.pid===dd.pid&&r.harness==='dsh'));assert.ok(!raw.rows.some(r=>r.pid===lookalike.pid&&r.harness==='dsh'));d.kill();}
  if(raw.exit_evidence.some(e=>e.pid===d.pid&&e.harness==='dsh'))exited=true;});
  assert.equal(exited,true);
- console.log(JSON.stringify({verified:'controlled_windows_process_only',core_exclusion:true,enabled_dsh:true,two_listing_exit:true,model_calls:0}));
+ console.log(JSON.stringify({verified:'controlled_windows_process_only',core_exclusion:true,enabled_dsh:true,dsh_desktop_selector:true,dsh_desktop_lookalike_excluded:true,two_listing_exit:true,model_calls:0}));
 }finally{for(const p of children)if(p.exitCode===null&&!p.killed)p.kill();await sleep(300);fs.rmSync(tmp,{recursive:true,force:true});}
