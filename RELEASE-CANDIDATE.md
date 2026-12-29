@@ -17,6 +17,16 @@ Release tag `v0.5.4-preview` points to [`7292b7bc`](https://github.com/csunichg/
 - Linux: the exact released package passed GTK/WebKit desktop testing under Ubuntu 24.04 WSLg, including Welcome, Start, graph rendering, all five views and owned-service shutdown.
 - CI's Windows packaging runner is build-only; native desktop acceptance is separate. These checks are model-free and do not establish every device, distribution or live model task's compatibility.
 
+## Post-release source validation — Windows DSH process visibility
+
+[PR #2](https://github.com/csunichg/CLI-Graph/pull/2) corrects Windows process classification for DSH 0.3.0-rc.5. It was merged at [`c06f0f52`](https://github.com/csunichg/CLI-Graph/commit/c06f0f529e13c23bc4c34eab10ea5073ae63a462); the public v0.5.4-preview tag and archives above remain unchanged and do not include this fix.
+
+- The exact PR source [`48a6697a`](https://github.com/csunichg/CLI-Graph/commit/48a6697ae6bee5862e98257c2b0f9aab7e172863) compiled on native Windows with zero errors and warnings. Native self-test and controlled Windows process smoke passed.
+- One actual official DSH 0.3.0-rc.5 executable was invoked with `--profile headless --help`; it exited 0. In three paired complete process snapshots, the old classifier missed the exact owned PID, while the fixed classifier detected it in each snapshot.
+- Both PR [source verification](https://github.com/csunichg/CLI-Graph/actions/runs/52486198053) and [package verification](https://github.com/csunichg/CLI-Graph/actions/runs/52486198076) passed. The merged source also passed [source CI](https://github.com/csunichg/CLI-Graph/actions/runs/52486809240) and [package CI](https://github.com/csunichg/CLI-Graph/actions/runs/52486809266).
+
+These are model-free process-observation results, not a DSH model invocation, receipt or session-parser claim.
+
 ## Historical engineering results (v0.5.3)
 
 The source-preview audit reported 197 Node tests, 11 Linux recovery tests and 14 packaging rejection checks passing after a privacy-default fix. Earlier Windows and Linux candidates exercised native startup, welcome consent, five views, pause/recovery and scoped synthetic session data; the Linux GUI device was Ubuntu 24.04 WSLg. The Linux XFCE tray also rendered its icon and stopped the owned Graph when the host exited.
@@ -33,10 +43,12 @@ Use [SOURCE-BUILD.md](SOURCE-BUILD.md) to reproduce the baseline model-free test
 |---|---|---|
 | Kimi Flash | Passed | Verified synthetic result; structured usage and receipts |
 | MiniMax Flash | Passed | Consumed the exact Kimi result explicitly forwarded by a local controller; verified result, actual PID and lifecycle receipts |
-| Codex | Unresolved | One authorized low-effort attempt timed out; no verified model result or usage |
+| Codex | Unresolved | One authorized low-effort attempt timed out at transport; no verified model result or usage |
 | DSH Flash | Unresolved | One authorized attempt failed; no verified model result or usage |
 
-The Kimi → MiniMax result verifies that one controller-mediated chain, not automatic vendor-to-vendor transfer or all combinations. Model connectivity failures are separate from passive process-observation checks. Further model tests need explicit bounded authorization and are not part of CI.
+The Kimi → MiniMax result verifies that one controller-mediated chain, not automatic vendor-to-vendor transfer or all combinations. Model connectivity failures are separate from passive process-observation checks.
+
+The [official DSH headless documentation for 0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/packages/bundle/headless/README.md#credentials) describes configuration and credentials as separate from the GUI account by default. The earlier failed attempt omitted the headless configuration patch (`--patch`); this is a possible cause, not a verified diagnosis or successful model call. Both subsequent Codex and DSH model retries remain paused before invocation. Further model tests need explicit bounded authorization and are not part of CI.
 
 ## Outstanding gates
 

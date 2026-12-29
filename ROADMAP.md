@@ -8,9 +8,13 @@ The MIT-licensed source preview has advanced to a [public v0.5.4-preview desktop
 - [x] Clean binary build and packaging ([package CI](https://github.com/csunichg/CLI-Graph/actions/runs/52480216846)), dependency/license review, SHA256 verification and separate exact-package desktop tests.
 - [x] Public Release assets and simplified download/quick-start instructions.
 
+## Post-release source fixes
+
+- [x] [PR #2](https://github.com/csunichg/CLI-Graph/pull/2): Windows DSH 0.3.0-rc.5 process discovery, with real model-free native verification and successful [source CI](https://github.com/csunichg/CLI-Graph/actions/runs/52486809240) / [package CI](https://github.com/csunichg/CLI-Graph/actions/runs/52486809266). Merged into `main`; the existing v0.5.4-preview archives remain unchanged.
+
 ## Current priorities
 
-- [ ] Resolve the separate Codex timeout and DSH failure in bounded live-model tests; no automatic model retries.
+- [ ] Resolve the separate Codex transport timeout and DSH headless model failure in bounded live-model tests. Further attempts remain paused before invocation; no automatic model retries.
 - [ ] Expand compatibility testing beyond the verified Windows and Ubuntu 24.04 WSLg preview environments.
 
 ## Follow-up
