@@ -715,3 +715,6 @@ main#workbenchMain:has(#page-overview:not([hidden])){padding:0;max-width:none}
 
 /* Explicit install recovery actions; remain visible with a closed tool picker. */
 .consumer-help-actions[hidden]{display:none}.consumer-help-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px;padding:6px;background:var(--panel);border:1px solid var(--border);border-radius:5px;font-size:11px}.consumer-help-actions button,.consumer-help-actions a{min-height:26px;padding:4px 7px;border:1px solid var(--border);border-radius:4px;font-size:11px;color:var(--accent);background:var(--panel)}.consumer-help-actions a:hover,.consumer-help-actions button:hover{background:var(--hover)}
+
+/* Vendor-managed authentication references, collapsed until requested. */
+.guide-auth[hidden]{display:none}.guide-auth>summary{font-size:12px;color:var(--muted)}.auth-help{display:grid;gap:5px;margin:8px 0 12px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;overflow-wrap:anywhere}.auth-help p{margin:0;font-size:12px;line-height:1.45;color:var(--text)}.auth-help a{width:fit-content;font-size:12px}.guide-auth strong{font-size:13px}.cli-auth{margin-top:5px}

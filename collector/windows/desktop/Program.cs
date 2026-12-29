@@ -29,7 +29,7 @@ internal static class Program
                 return 3;
             }
             ApplicationConfiguration.Initialize();
-            using var graph = new OwnedGraph(root);
+            using var graph = new OwnedGraph(root, test);
             using var form = new WorkbenchForm(root, graph, testMode);
             Application.Run(form);
             return form.ExitCode;
@@ -51,7 +51,7 @@ internal sealed class OwnedGraph : IDisposable
     private Task? closing;
     private bool disposed;
     public bool CleanExit { get; private set; }
-    public OwnedGraph(string root)
+    public OwnedGraph(string root, bool test = false)
     {
         string core = Path.Combine(root, "core");
         string node = Path.Combine(core, "tools", "node", "node.exe");
@@ -61,6 +61,7 @@ internal sealed class OwnedGraph : IDisposable
         var start = new ProcessStartInfo(node) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = core, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
         start.ArgumentList.Add("graph/windows-core-server.mjs");
         start.ArgumentList.Add("--consumer");
+        if (test) start.ArgumentList.Add("--without-codex");
         start.ArgumentList.Add("--tray-control");
         start.Environment["DOTNET_ROOT"] = dotnet;
         start.Environment["DOTNET_ROOT_X64"] = dotnet;
@@ -145,6 +146,9 @@ internal sealed class WorkbenchForm : Form
     private static readonly HashSet<string> OfficialLinks = new(StringComparer.Ordinal)
     {
         "https://github.com/openai/codex#quickstart",
+        "https://learn.chatgpt.com/docs/auth",
+        "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.md",
+        "https://github.com/MiniMax-AI/minimax-code#2-sign-in-or-bring-your-own-api-key",
         "https://github.com/openai/codex/releases/latest",
         "https://github.com/deepseek-ai/deepseek-harness",
         "https://www.deepseek.com/en/harness/",
@@ -400,7 +404,7 @@ internal sealed class WorkbenchForm : Form
             await graph.Close();
             if (closing) return;
             graph.Dispose();
-            graph = new OwnedGraph(root);
+            graph = new OwnedGraph(root, selfTest);
             address = null;
             coreStopped = false;
             Controls.Remove(web);
@@ -503,6 +507,9 @@ internal sealed class WorkbenchForm : Form
         }
         stage = "explicit start in desktop";
         await web.CoreWebView2.ExecuteScriptAsync("document.querySelector('#consumerStart').click()");
+        if (!await WaitJs("!document.querySelector('#consumerGuide')?.hidden && !!document.querySelector('#consumerGuideChoices input[value=codex]')"))
+            throw new InvalidOperationException();
+        await web.CoreWebView2.ExecuteScriptAsync("document.querySelector('#consumerGuideChoices input[value=codex]').click(); document.querySelector('#consumerGuideStart').click()");
         if (!await WaitJs("document.querySelector('#consumerWelcome')?.open === false && !document.querySelector('#page-overview')?.hidden"))
             throw new InvalidOperationException();
         if (await graph.Paused()) throw new InvalidOperationException();

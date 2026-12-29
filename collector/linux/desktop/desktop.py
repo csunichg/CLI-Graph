@@ -21,6 +21,9 @@ from lifecycle import TrayLifetime
 
 HELP = frozenset((
     "https://github.com/openai/codex#quickstart",
+    "https://learn.chatgpt.com/docs/auth",
+    "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.md",
+    "https://github.com/MiniMax-AI/minimax-code#2-sign-in-or-bring-your-own-api-key",
     "https://github.com/deepseek-ai/deepseek-harness",
     "https://www.kimi.com/code/docs/kimi-code-cli/guides/getting-started.html",
     "https://github.com/MiniMax-AI/minimax-code/blob/main/docs/installation.md",
@@ -48,7 +51,13 @@ def get_graph(graph):
 
 def before_start(graph):
     d = get_graph(graph)
-    if (d["consumer"]["started"] is not False or
+    # A remembered scope is not consent to resume observation.
+    consumer=d["consumer"]
+    prior=consumer["started"] is True and consumer.get("preference_state")=="remembered" and isinstance(consumer.get("guide"),dict)
+    if ((consumer["started"] is not False and not prior) or
+            d["monitor_control"].get("running") is not False or
+            d["monitor_mode"].get("mode") != "basic" or
+            d["session_feed"].get("health") != "disabled" or
             d["monitor_control"]["paused"] is not True or
             d["monitor_control"].get("generation") != 0 or
             d["process_streams"] != [] or
@@ -57,7 +66,7 @@ def before_start(graph):
         raise RuntimeError("GRAPH_CONSENT_BOUNDARY_INVALID")
 
 def self_test():
-    graph = GraphController(["--consumer"], root=ROOT)
+    graph = GraphController(["--consumer","--without-codex"], root=ROOT)
     try:
         before_start(graph)
         c = http.client.HTTPConnection("127.0.0.1", graph.port, timeout=3)
@@ -264,7 +273,7 @@ class Window:
         # Click one navigation control at a time, validate on the next GLib
         # tick (after layout), and close through GTK's actual delete-event.
         self.deadline=time.monotonic()+25
-        self.busy=False; self.clicked=False; self.ok=False
+        self.busy=False; self.clicked=False; self.selected=False; self.ok=False
         self.nav_pages=("tasks","sessions","tools","diagnostics","overview")
         self.nav_index=0; self.nav_pending=False; self.started_verified=False
         def tick(_):
@@ -274,6 +283,8 @@ class Window:
             self.busy=True
             if not self.clicked:
                 js="String(!!document.querySelector('.activity-rail') && !!document.querySelector('#consumerWelcome')?.open)"
+            elif not self.selected:
+                js="String(!document.querySelector('#consumerGuide')?.hidden && !!document.querySelector('#consumerGuideChoices input[value=codex]'))"
             elif not self.started_verified:
                 js="String(!document.querySelector('#consumerWelcome')?.open && !!document.querySelector('.activity-rail') && !document.querySelector('#page-overview')?.hidden)"
             else:
@@ -291,6 +302,9 @@ class Window:
                         self.failed=True; self.quit(); return
                     self.clicked=True
                     self.evaluate("document.querySelector('#consumerStart').click(); 'clicked'",lambda _:None)
+                elif not self.selected:
+                    self.selected=True
+                    self.evaluate("document.querySelector('#consumerGuideChoices input[value=codex]').click(); document.querySelector('#consumerGuideStart').click(); 'selected'",lambda _:None)
                 elif not self.started_verified:
                     try:
                         d=get_graph(self.graph)
@@ -310,7 +324,7 @@ class Window:
         self.timer(250,tick)
     def run(self,test=False):
         self.prepare_tray()  # absence must not leave a hidden observer
-        self.graph=GraphController(["--consumer"],root=ROOT)
+        self.graph=GraphController(["--consumer"]+(["--without-codex"] if test else []),root=ROOT)
         try:
             before_start(self.graph)
             bind(self.web,"webkit_web_view_load_uri",None,P,S)(self.view,self.graph.url.encode())
