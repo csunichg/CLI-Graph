@@ -48,5 +48,4 @@ render, not GPU/presentation latency. Renderer TaskDuration divided by elapsed
 time is a browser-specific proxy, **not total system CPU utilization**. Element
 adds/removals count element nodes (text updates can still occur). At 300 nodes
 initial route/layout cost and other workbench rendering still merit improvement.
-No 24-hour run, physical-device idle CPU target, memory-growth guarantee, dense
-300-agent aggregation or performance certification is claimed.
+The later optional tool overview test counts all 400 matching synthetic node cards (including those beyond the exact graph display cap) and verifies mobile containment. It is an explicit display grouping, not a synthetic edge graph. No 24-hour run, physical-device idle CPU target, memory-growth guarantee or performance certification is claimed.

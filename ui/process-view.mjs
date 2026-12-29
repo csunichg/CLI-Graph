@@ -182,3 +182,39 @@ export function graphEmptyState({paused=false,disconnected=false,replay=false,he
  if(observedNodes===0&&Array.isArray(cliCatalog)&&cliCatalog.length>0&&cliCatalog.every(x=>x?.launcher_status==='launcher_not_found_on_path'))return 'no_tools';
  return 'waiting';
 }
+
+// Collapse a confirmed OS-ancestry subtree for display only. A node with
+// multiple incoming confirmed edges is ambiguous; no branch hides it or its
+// descendants. A cycle invalidates the attempted collapse, rather than inventing
+// an ancestry. Never synthesize bypass edges when descendants are hidden.
+export function confirmedDescendants(nodes,edges,root){
+ const ids=new Set(nodes.map(n=>n.id));if(!ids.has(root))return new Set();
+ const incoming=new Map(),outgoing=new Map();
+ for(const e of edges){
+  if(e.kind!=='process_ancestry'||e.confidence!=='confirmed'||e.status!=='observed'||!ids.has(e.from)||!ids.has(e.to)||e.from===e.to)continue;
+  if(!incoming.has(e.to))incoming.set(e.to,new Set());incoming.get(e.to).add(e.from);
+  if(!outgoing.has(e.from))outgoing.set(e.from,new Set());outgoing.get(e.from).add(e.to);
+ }
+ const seen=new Set([root]),pending=[root];while(pending.length){
+  const parent=pending.pop();for(const child of outgoing.get(parent)||[]){
+   if(child===root)return new Set();
+   if(incoming.get(child)?.size!==1)continue;
+   if(seen.has(child))return new Set();seen.add(child);pending.push(child);
+  }
+ }
+ seen.delete(root);return seen;
+}
+export function collapseProcessSubtrees(nodes,edges,roots){
+ const hidden=new Set(),counts=new Map();if(roots.size===0)return {nodes,edges,hidden,counts};
+ for(const id of roots){const descendants=confirmedDescendants(nodes,edges,id);if(descendants.size){counts.set(id,descendants.size);for(const child of descendants)hidden.add(child);}}
+ // Root cycles are rejected by confirmedDescendants. A nested selected root
+ // may be hidden under its ancestor; restoring either view never creates links.
+ const visible=nodes.filter(n=>!hidden.has(n.id)),ids=new Set(visible.map(n=>n.id));
+ return {nodes:visible,edges:edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),hidden,counts};
+}
+/** Group only the observed node cards already in the filtered view.
+ * No synthetic aggregated edges, task counts or inferred identities. */
+export function processOverview(nodes){
+ const groups=new Map();for(const n of nodes){if(typeof n.harness!=='string')continue;let g=groups.get(n.harness);if(!g){g={harness:n.harness,count:0,observed:0,other:0};groups.set(n.harness,g);}g.count++;if(n.status==='observed')g.observed++;else g.other++;}
+ return [...groups.values()].sort((a,b)=>b.count-a.count||a.harness.localeCompare(b.harness));
+}

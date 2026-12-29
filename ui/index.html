@@ -69,7 +69,7 @@
         <label class="vendor"><input type="checkbox" value="minimax-code" checked><i class="mini"></i>MiniMax</label>
       </div><div class="view-filters">
         <label class="vendor view-filter"><input id="rawProcesses" type="checkbox">显示辅助进程</label>
-        <label class="history view-filter"><input id="history" type="checkbox">显示历史与离线节点</label>
+        <label class="history view-filter"><input id="history" type="checkbox">显示历史与离线节点</label><label class="view-filter"><input id="groupProcesses" type="checkbox">按工具概览</label><button id="resetSubtrees" type="button" hidden>展开全部子树</button><button id="selectAllTools" type="button">恢复全部工具</button><button id="focusGraph" type="button" aria-pressed="false">专注图谱</button><label class="view-filter">图谱显示比例 <select id="graphZoom"><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label><label class="view-filter"><input id="graphPan" type="checkbox">空白区域水平拖动</label>
       </div></div></details></div>
       <section id="consumerTools" class="consumer-tools" hidden aria-label="接入工具">
        <div class="consumer-tools-heading"><button id="consumerToolsToggle" type="button" aria-expanded="false" aria-controls="consumerToolCards">＋ 接入工具</button></div>
@@ -78,8 +78,8 @@
        <p id="consumerSetupStatus" role="status" aria-live="polite" class="consumer-status">等待检查。</p>
       </section>
       <details id="receiptFlowPanel" class="disclosure receipt-flow-panel" hidden><summary id="receiptFlowSummary">任务回执</summary><div id="receiptFlowRows" class="receipt-flow-rows"></div><p class="muted receipt-flow-note">仅为本机编排器报告、已核对发送与接收回执的工具级关系；并未绑定进程 PID 或核实模型执行结果。与系统启动关系独立。</p></details>
-      <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="img" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong id="emptyTitle">等待工具运行</strong><p id="emptyDescription">启动 CLI 后，节点会自动出现。</p><button type="button" id="emptyAction" hidden></button><button type="button" id="emptyDemo" class="welcome-link">体验演示</button></div></div></div>
-      <div class="canvas-bottom"><details id="graphLegendDetails" class="disclosure"><summary>图例</summary><div class="legend"><span><i class="line solid"></i>已确认的启动关系</span><span><i class="line dashed"></i>暂未确认 / 已退出</span><span><i class="line flow"></i>新确认的启动关系（非任务传输）</span></div></details><span class="legend-help" id="scrollHint">自动适应 · 点击节点或连线查看证据</span></div>
+      <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="img" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><section id="processGroupOverview" class="process-group-overview" hidden aria-label="按工具概览"><p id="processGroupNote" class="caption">按筛选后的节点卡片统计，不绘制合成关系。</p><div id="processGroupCards" class="process-group-cards"></div></section><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong id="emptyTitle">等待工具运行</strong><p id="emptyDescription">启动 CLI 后，节点会自动出现。</p><button type="button" id="emptyAction" hidden></button><button type="button" id="emptyDemo" class="welcome-link">体验演示</button></div></div></div>
+      <div class="canvas-bottom"><button id="exitGraphFocus" type="button" hidden>退出专注</button><details id="graphLegendDetails" class="disclosure"><summary>图例</summary><div class="legend"><span><i class="line solid"></i>已确认的启动关系</span><span><i class="line dashed"></i>暂未确认 / 已退出</span><span><i class="line flow"></i>新确认的启动关系（非任务传输）</span></div></details><span class="legend-help" id="scrollHint">自动适应 · 点击节点或连线查看证据</span></div>
     </section>
     <aside class="panel inspector"><details id="inspectorDetails" class="disclosure">
       <summary class="panel-head"><h2>证据检查</h2><span aria-hidden="true" class="inspector-close">×</span></summary>

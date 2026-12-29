@@ -232,5 +232,13 @@ export default Object.freeze({
 "逐步回看":"Step-by-step replay",
 "回到完整回执链":"Show full receipt chain",
 "回执序号":"Receipt sequence",
-"仅回看已核实的回执快照，显示当前步骤前最多 80 条，不改变实时任务、通知或监控。":"Replay the verified receipt snapshot only, displaying up to 80 events through the selected step. Live tasks, notifications and monitoring are unchanged."
+"仅回看已核实的回执快照，显示当前步骤前最多 80 条，不改变实时任务、通知或监控。":"Replay the verified receipt snapshot only, displaying up to 80 events through the selected step. Live tasks, notifications and monitoring are unchanged." ,
+"按工具概览":"Tool overview",
+"展开全部子树":"Expand all subtrees",
+"恢复全部工具":"Select all tools",
+"专注图谱":"Focus graph",
+"退出专注":"Exit focus",
+"按筛选后的节点卡片统计，不绘制合成关系。":"Counts filtered node cards only; no synthetic relationships are drawn." ,
+"图谱显示比例":"Graph scale",
+"空白区域水平拖动":"Drag empty space horizontally"
 });

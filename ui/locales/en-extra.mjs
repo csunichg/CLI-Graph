@@ -52,5 +52,16 @@ export default Object.freeze({
 "非实时记录":"Not live",
 "已核对接收：":"Verified: ",
 "未核实接收：":"Unverified: ",
-"证据不完整：":"Incomplete: "
+"证据不完整：":"Incomplete: " ,
+"已观测：":"Observed: ",
+"其他状态：":"Other states: ",
+"节点较多，可在筛选中启用按工具概览":"Many nodes; tool overview is available in Filters",
+"查看节点":"View nodes",
+"按工具概览 · 查看节点返回精确图":"Tool overview · View nodes to return to the exact graph",
+"已折叠后代：":"Collapsed descendants: ",
+" 个节点因显示上限未展示。":" nodes omitted due to display limit.",
+"点击查看详情":"Select for details",
+"展开此子树":"Expand this subtree",
+"折叠此子树":"Collapse this subtree",
+"仅隐藏已核实的 OS 后代；不改变进程或生成替代关系。":"Hide verified OS descendants only; no process change or replacement edges."
 });

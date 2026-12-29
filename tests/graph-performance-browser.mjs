@@ -43,5 +43,11 @@ try{
   assert.equal(m.focused,true);if(count>=20)assert.equal(m.scroll,120);
   if(!baseline){assert.equal(m.retained,true);assert.equal(m.mutations.added,0);assert.equal(m.mutations.removed,0);}
  }
- console.log(JSON.stringify({mode:baseline?'baseline':'incremental',viewport:'1440×900',samples,model_calls:0,notes:'response decoded to next browser task after render; synthetic sparse ancestry; renderer TaskDuration divided by elapsed time, not whole-system CPU'},null,2));
+ if(!baseline){
+  await ev("document.querySelector('#groupProcesses').click()");await wait("!document.querySelector('#processGroupOverview').hidden");size=400;
+  await wait("Array.from(document.querySelectorAll('.process-group-card strong')).reduce((s,x)=>s+Number(x.textContent),0)===400",400);
+  assert.equal(await ev("document.querySelector('#graph').hasAttribute('hidden')"),true);assert.equal(await ev("document.querySelectorAll('.process-group-card').length"),4);
+  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});await wait("innerWidth===390");assert.equal(await ev("document.documentElement.scrollWidth===document.documentElement.clientWidth"),true);
+ }
+ console.log(JSON.stringify({mode:baseline?'baseline':'incremental',viewport:'1440×900',samples,optional_group_overview_400_nodes:!baseline,model_calls:0,notes:'response decoded to next browser task after render; synthetic sparse ancestry; renderer TaskDuration divided by elapsed time, not whole-system CPU'},null,2));
 }finally{ws?.close();proc.kill();await app.stop();if(proc.exitCode===null)await Promise.race([new Promise(r=>proc.once('exit',r)),sleep(3000)]);try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});}catch{console.warn('Temporary browser profile cleanup deferred');}}
