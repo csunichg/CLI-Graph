@@ -1,6 +1,6 @@
 # Next preview release acceptance
 
-The currently published release remains **v0.5.4-preview**. Development source and verified private/CI candidates are not published binaries. No new release version, assets or public announcement is authorized by this checklist.
+The currently published release remains **v0.6.0-preview**. Development source and verified private/CI candidates are not published binaries. No new release version, assets or public announcement is authorized by this checklist.
 
 ## Already implemented in source
 
@@ -20,3 +20,14 @@ The currently published release remains **v0.5.4-preview**. Development source a
 5. **Compatibility claims.** Model-free observation, task receipts and mocked downloads do not establish live model connectivity, genuine provider-to-provider task delegation or billing. A separate bounded live test requires explicit consent and a usage warning; preserve unknown Token counts and do not automatically retry. The previously tested special Kimi→MiniMax chain and unresolved Codex/DSH model attempts remain limited historical findings. No account or model request is needed to enter the workbench.
 
 See [source build instructions](../SOURCE-BUILD.md), [roadmap](../ROADMAP.md) and [competitive quality priorities](competitive-quality.md). Existing preview acceptance remains in [historical validation scope](../RELEASE-CANDIDATE.md).
+
+## Stable 1.0 claim is a separate gate
+
+- [ ] Release-specific clean full/slim archives for each supported desktop OS and exact optional modules, with checksum/inventory, reproducible dependencies, license and upstream notice audit. macOS ARM64 remains experimental until actual native build and device test; do not imply Intel or arbitrary ARM64 support.
+- [ ] Windows x64, Ubuntu LTS x64, and macOS ARM64 actual desktop first-use, pause/resume, uninstall/shortcut cleanup, crash/reconnect and safe file export, including clean machines with no vendor CLI or account.
+- [ ] Actual upgrade from a previously published package into a new separate directory, preserving the previous version; migrated selection only, and startup remains paused. Test destination already configured, unsupported old/new data, interrupted migration, invalid checksum, and recovery. The helper never migrates credentials, installed runtimes, live consent, histories, project identities or logs.
+- [ ] At least 24 hours of genuinely continuous measured runtime on disclosed hardware/OS, including graph update, native collection and resource coverage, with monotonic sampling, explicit interruptions, memory/RSS/CPU measurements and drift analysis. A short synthetic benchmark or an elapsed wall-clock gap is insufficient.
+- [ ] Provider-specific live model claims are independently verified or explicitly listed as unresolved; rate/context/quotas unavailable from trusted sources remain unknown. No real model call is required for the local observer.
+- [ ] Maintainer reviews all limitations, accepts the exact source and exact artifact checksums, and separately authorizes any merge, tag and publication.
+
+A feature existing in a development tree, a passing deterministic test, a successful hosted package build, a physical desktop test and public release are distinct levels of evidence. Report each separately.

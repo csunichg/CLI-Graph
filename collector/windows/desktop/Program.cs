@@ -146,6 +146,7 @@ internal sealed class WorkbenchForm : Form
 {
     private static readonly HashSet<string> OfficialLinks = new(StringComparer.Ordinal)
     {
+        "https://github.com/csunichg/CLI-Graph/releases",
         "https://github.com/openai/codex#quickstart",
         "https://learn.chatgpt.com/docs/auth",
         "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.md",
@@ -159,7 +160,7 @@ internal sealed class WorkbenchForm : Form
     };
     private static readonly HashSet<string> ExportNames = new(StringComparer.Ordinal)
     {
-        "CLI-Graph-diagnostics.json", "CLI-Graph-anonymous-history.json"
+        "CLI-Graph-diagnostics.json", "CLI-Graph-anonymous-history.json", "CLI-Graph-problem-report.json"
     };
     private static readonly Uri RuntimeHelpUri = new("https://developer.microsoft.com/en-us/microsoft-edge/webview2/");
     private OwnedGraph graph;
@@ -319,15 +320,49 @@ internal sealed class WorkbenchForm : Form
                 if (!closing && !selfTest && ReferenceEquals(web, viewControl)) BeginInvoke(new Action(() => { if (!closing && ReferenceEquals(web, viewControl)) ShowFallback("独立窗口发生错误，可先打开浏览器版；若本地服务异常，请重新启动本地服务。", true); }));
             };
             stage = "local navigation";
-            var navigation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            EventHandler<CoreWebView2NavigationCompletedEventArgs> complete = (_, e) => navigation.TrySetResult(e.IsSuccess);
+            // WebView2 may finish an earlier, cancelled navigation after this one starts.
+            // Only the explicit new localhost document can satisfy the startup/restart gate.
+            Uri target = address ?? throw new InvalidOperationException("Missing local address");
+            ulong? navigationId = null;
+            int unrelatedCompletions = 0;
+            var navigation = new TaskCompletionSource<(bool Success, CoreWebView2WebErrorStatus Error)>(TaskCreationOptions.RunContinuationsAsynchronously);
+            EventHandler<CoreWebView2NavigationStartingEventArgs> started = (_, e) =>
+            {
+                if (!e.Cancel && navigationId == null &&
+                    Uri.TryCreate(e.Uri, UriKind.Absolute, out var requested) &&
+                    string.Equals(requested.AbsoluteUri, target.AbsoluteUri, StringComparison.Ordinal))
+                    navigationId = e.NavigationId;
+            };
+            EventHandler<CoreWebView2NavigationCompletedEventArgs> complete = (_, e) =>
+            {
+                if (navigationId.HasValue && e.NavigationId == navigationId.Value)
+                    navigation.TrySetResult((e.IsSuccess, e.WebErrorStatus));
+                else unrelatedCompletions++;
+            };
+            view.NavigationStarting += started;
             view.NavigationCompleted += complete;
-            web.Visible = true;
-            web.BringToFront();
-            view.Navigate(address.AbsoluteUri);
-            bool success = await navigation.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            view.NavigationCompleted -= complete;
-            if (!success || closing) { if (!closing) throw new InvalidOperationException("Local navigation failed"); return; }
+            try
+            {
+                web.Visible = true;
+                web.BringToFront();
+                // In the isolated restart test, queue a disallowed loopback navigation first.
+                // The existing guards cancel it; it must not become the new document result.
+                if (selfTest && restarting) view.Navigate("http://127.0.0.1:1/");
+                view.Navigate(target.AbsoluteUri);
+                var result = await navigation.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                if (closing) return;
+                if (!result.Success || !LocalNavigation(view.Source))
+                {
+                    if (selfTest) Console.Error.WriteLine("DESKTOP_LOCAL_NAVIGATION_STATUS " + result.Error);
+                    throw new InvalidOperationException("Local navigation failed");
+                }
+                if (selfTest) Console.WriteLine("DESKTOP_STARTUP_NAVIGATION_ID_OK ignored=" + unrelatedCompletions);
+            }
+            finally
+            {
+                view.NavigationStarting -= started;
+                view.NavigationCompleted -= complete;
+            }
             loading.Visible = false;
             tray.Text = "CLI Graph";
             recoveryActions.Visible = false;
@@ -428,7 +463,7 @@ internal sealed class WorkbenchForm : Form
     private static string? CanonicalExportName(string suggested)
     {
         // Chromium may propose "name (1).json" when its default download location already contains that name.
-        // Accept only the two canonical names and their bounded collision suffix; never the suggested path itself.
+        // Accept only the listed canonical names and their bounded collision suffix; never the suggested path itself.
         foreach (string allowed in ExportNames)
         {
             if (allowed == suggested) return allowed;
@@ -539,10 +574,12 @@ internal sealed class WorkbenchForm : Form
         Console.WriteLine("DESKTOP_NOTIFICATION_GUARD_OK");
         stage = "actual synthetic blob export";
         if (CanonicalExportName("CLI-Graph-diagnostics (2).json") != "CLI-Graph-diagnostics.json" ||
+            CanonicalExportName("CLI-Graph-problem-report (2).json") != "CLI-Graph-problem-report.json" ||
+            CanonicalExportName("CLI-Graph-anonymous-history.json") != "CLI-Graph-anonymous-history.json" ||
             CanonicalExportName("other.json") != null) throw new InvalidOperationException();
         testSavePath = Path.Combine(testProfile!, "synthetic-export-fixture.json");
         stage = "accepted export event";
-        await TriggerExport("CLI-Graph-anonymous-history.json");
+        await TriggerExport("CLI-Graph-problem-report.json");
         if (!await WaitUntil(() => testAcceptedDownloads == 1 && File.Exists(testSavePath))) throw new InvalidOperationException();
         stage = "exported synthetic bytes";
         if (!await WaitUntil(() => ReadFixtureMatches(testSavePath))) throw new InvalidOperationException();

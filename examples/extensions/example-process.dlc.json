@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "format": "cli-graph-declarative-dlc-v1",
+  "manifest": {
+    "schema_version": 1,
+    "id": "example-cli",
+    "display_name": "Example CLI (synthetic)",
+    "version": "0.1.0",
+    "protocol_version": 1,
+    "core_compat": {"major": 0, "min_minor": 1},
+    "platforms": ["linux-x64", "win32-x64"],
+    "capabilities": ["process_discovery"],
+    "entrypoint": "bin/discovery-v1.json",
+    "license": "MIT"
+  },
+  "discovery": {
+    "schema_version": 1,
+    "module_id": "example-cli",
+    "script_processes": [
+      {"hosts": ["node", "nodejs"], "script_suffix": "node_modules/@example/fictional-cli/bin/index.js"}
+    ]
+  }
+}
