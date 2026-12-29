@@ -53,6 +53,12 @@ dotnet build collector/windows/ModularWindowsProbe.csproj -c Release -o build/mo
 
 Click **Start** in the local workbench. Alternatively, run `node graph/windows-core-server.mjs --consumer` and open the printed local URL.
 
+### Optional developer scope without Codex
+
+The source supports `--without-codex` on both core server entry points (for example, `node graph/core-server.mjs --without-codex --consumer` on Linux, or `node graph/windows-core-server.mjs --without-codex --consumer` on Windows). This omits the bundled Codex adapter from the selected collection scope; it does not uninstall any vendor tool. An empty scope opens the workbench without starting a native process collector or requiring any vendor login. With a locally verified DLC installed, add `--dlc dsh` (or the corresponding module ID) to select only that adapter. Session observation remains a separate opt-in with an installed native session companion; the legacy shared developer session exporters still require their original scope. The default launch behavior is unchanged.
+
+This is the first vendor-independent core step on the source branch, not the complete first-run wizard or a change to previously released binaries.
+
 The basic mode does not read CLI sessions, call models, or save history. The full URL contains a local access capability; do not paste it into an issue or share it with anyone. Closing a browser tab does not stop the server; press Ctrl+C in its terminal when finished.
 
 ## 4. Reproduce the model-free tests

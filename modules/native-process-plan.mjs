@@ -1,6 +1,6 @@
-// Development-only module bridge. Physically separate rule descriptors; no
-// untrusted plugin execution or registry network calls. Core always includes
-// Codex CLI; optional local rules are loaded only when explicitly selected.
+// Shared module bridge. Physically separate rule descriptors; no
+// untrusted plugin execution or registry network calls. Codex defaults to
+// enabled; callers may select a vendor-independent scope explicitly.
 import fs from 'node:fs';
 import {compileDiscoveryRules} from './discovery-rules.mjs';
 import {CATALOG} from './registry.mjs';
@@ -11,15 +11,18 @@ const paths=new Map([
  ['kimi-code',new URL('./dlc/kimi-code/discovery-v1.json',import.meta.url)],
  ['minimax-code',new URL('./dlc/minimax-code/discovery-v1.json',import.meta.url)]
 ]);
-export function nativeProcessPlan({dlcs=[],readFile=p=>fs.readFileSync(p,'utf8'),loadDlc=null,platform="linux"}={}){
+export function nativeProcessPlan({dlcs=[],codexEnabled=true,readFile=p=>fs.readFileSync(p,'utf8'),loadDlc=null,platform="linux"}={}){
+ if(typeof codexEnabled!=='boolean')throw Error('INVALID_CODEX_SELECTION');
  if(!Array.isArray(dlcs)||dlcs.length>3||new Set(dlcs).size!==dlcs.length||dlcs.some(x=>typeof x!=='string'||!known.has(x)||known.get(x).kind!=='dlc'))throw Error('INVALID_DLC_SELECTION');
  if(!['linux','win32'].includes(platform))throw Error('INVALID_NATIVE_PLATFORM');
- const enabled=['codex',...dlcs].sort(),ruleArgs=[],modules=[];
- // Core native names are exact known executable basenames; optional script
+ const enabled=[...(codexEnabled?['codex']:[]),...dlcs].sort(),ruleArgs=[],modules=[];
+ // Codex native names are exact known executable basenames; optional script
  // rules remain in their own data files. No native name alone for DSH.
- const native=JSON.parse(readFile(new URL(platform==='win32'?'./builtin/codex/native-windows-v1.json':'./builtin/codex/native-v1.json',import.meta.url)));
- if(native.schema_version!==1||native.module_id!=='codex'||Object.keys(native).length!==3||!Array.isArray(native.executable_basenames)||native.executable_basenames.length<1||native.executable_basenames.length>12||new Set(native.executable_basenames).size!==native.executable_basenames.length||native.executable_basenames.some(n=>typeof n!=='string'||!/^codex(?:-[a-z0-9_-]+)?$/.test(n)))throw Error('INVALID_NATIVE_RULES');
- for(const name of native.executable_basenames)ruleArgs.push('--native-role','codex',name,'codex_native');
+ if(codexEnabled){
+  const native=JSON.parse(readFile(new URL(platform==='win32'?'./builtin/codex/native-windows-v1.json':'./builtin/codex/native-v1.json',import.meta.url)));
+  if(native.schema_version!==1||native.module_id!=='codex'||Object.keys(native).length!==3||!Array.isArray(native.executable_basenames)||native.executable_basenames.length<1||native.executable_basenames.length>12||new Set(native.executable_basenames).size!==native.executable_basenames.length||native.executable_basenames.some(n=>typeof n!=='string'||!/^codex(?:-[a-z0-9_-]+)?$/.test(n)))throw Error('INVALID_NATIVE_RULES');
+  for(const name of native.executable_basenames)ruleArgs.push('--native-role','codex',name,'codex_native');
+ }
  for(const id of enabled){
   const data=id!=='codex'&&loadDlc?loadDlc(id):JSON.parse(readFile(paths.get(id)));
   compileDiscoveryRules(id,data); // strictly validate before native arg construction

@@ -35,6 +35,12 @@ internal static class SelfTest
         var b=new ProcessSampler(withDsh,"fixture2");
         var t=Snap(b,1);Check(t.GetProperty("rows").EnumerateArray().Any(r=>r.GetProperty("pid").GetInt32()==103&&r.GetProperty("harness").GetString()=="dsh"));
         Check(!t.GetProperty("rows").EnumerateArray().Any(r=>r.GetProperty("pid").GetInt32()==106));
+        var noCodex=Plan.Parse(["--module","dsh","--script","dsh","node","node_modules/@deepseek-ai/dsh/lib/bin.js"]);
+        var onlyDsh=Snap(new ProcessSampler(noCodex,"dsh-only"),1);
+        Check(onlyDsh.GetProperty("enabled_modules").EnumerateArray().Single().GetString()=="dsh");
+        var targets=onlyDsh.GetProperty("rows").EnumerateArray().Where(r=>r.GetProperty("role").GetString()=="target").ToArray();
+        Check(targets.Length==1&&targets[0].GetProperty("pid").GetInt32()==103);
+        try { Plan.Parse([]); Check(false); } catch(ArgumentException) {}
         // Strictly match the desktop CLI's fixed host, flag and same-directory
         // packaged script. A graphical app, arbitrary later arg, wrong root,
         // or unrelated executable must not become a DSH graph node.

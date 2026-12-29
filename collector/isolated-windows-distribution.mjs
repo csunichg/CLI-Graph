@@ -4,12 +4,12 @@ import {ModularSessionFeed} from './modular-session-feed.mjs';import {Partitione
 import {DiagnosticLog} from '../telemetry/diagnostic-log.mjs';
 import {WindowsSessionStore} from '../modules/windows-session-store.mjs';
 export class IsolatedWindowsDistribution{
- constructor({dlcs=[],sessionDlcs=[],sessionModules=null,projectSalt=null,cycleSeconds=120,fixtureHome=null}={}){
+ constructor({dlcs=[],codexEnabled=true,sessionDlcs=[],sessionModules=null,projectSalt=null,cycleSeconds=120,fixtureHome=null}={}){
   if(process.platform!=='win32'||process.arch!=='x64')throw Error('WINDOWS_X64_ONLY');
   if(!Array.isArray(sessionDlcs)||new Set(sessionDlcs).size!==sessionDlcs.length||sessionDlcs.some(h=>!['dsh','kimi-code','minimax-code'].includes(h)||!dlcs.includes(h)))throw Error('INVALID_WINDOWS_SESSION_SELECTION');
   if(projectSalt!==null&&(typeof projectSalt!=='string'||!/^[a-f0-9]{64}$/.test(projectSalt)))throw Error('INVALID_PROJECT_SALT');
-  this.process=new ModularWindowsLive({dlcs,cycleSeconds,installedOnly:true,sessionEnabled:false});
-  this.store=new WindowsSessionStore(root);this.log=new DiagnosticLog();if(sessionModules!==null&&!Array.isArray(sessionModules))throw Error('INVALID_NATIVE_SESSION_SELECTION');this.selected=sessionModules===null?['codex',...sessionDlcs]:[...sessionModules];if(!this.selected.length||new Set(this.selected).size!==this.selected.length||this.selected.some(h=>!['codex',...sessionDlcs].includes(h)))throw Error('INVALID_NATIVE_SESSION_SELECTION');this.statuses=new Map();this.running=false;this.fixture=fixtureHome!==null;
+  this.process=new ModularWindowsLive({dlcs,codexEnabled,cycleSeconds,installedOnly:true,sessionEnabled:false});
+  this.store=new WindowsSessionStore(root);this.log=new DiagnosticLog();if(sessionModules!==null&&!Array.isArray(sessionModules))throw Error('INVALID_NATIVE_SESSION_SELECTION');const available=[...(codexEnabled?['codex']:[]),...sessionDlcs];this.selected=sessionModules===null?[...available]:[...sessionModules];if(!this.selected.length||new Set(this.selected).size!==this.selected.length||this.selected.some(h=>!available.includes(h)))throw Error('INVALID_NATIVE_SESSION_SELECTION');this.statuses=new Map();this.running=false;this.fixture=fixtureHome!==null;
   const split=this.selected.length>1,identity=projectSalt?'device_local':'service_run';
   this.sessions=split?new PartitionedSessionFeed(this.selected,this.selected.map(id=>({id,modules:[id]})),{projectIdentityScope:identity}):new ModularSessionFeed(this.selected,{projectIdentityScope:identity,standaloneDlc:this.selected[0]!=='codex'});
   const allowed=new Set(['PATH','SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','PATHEXT','PROCESSOR_ARCHITECTURE','TEMP','TMP','LOCALAPPDATA','APPDATA','USERPROFILE','DOTNET_ROOT','HOMEDRIVE','HOMEPATH']);

@@ -52,13 +52,14 @@ export const LOCAL_SESSION_CONSENT='local_session_metadata_v1';
 // In-App consent applies only to this service lifetime. No preference file,
 // archive, vendor login or model request; installing a companion never starts it.
 export class ConsumerMonitorMode{
- constructor({root,provider,basicFactory,sessionFactory=null,store=null,processEnabled=[],started=()=>false,blocked=()=>false}){
-  Object.assign(this,{root,provider,basicFactory,sessionFactory,store,processEnabled,started,blocked});this.selected=[];this.revision=0;this.cache=null;this.cacheAt=0;
+ constructor({root,provider,basicFactory,sessionFactory=null,store=null,processEnabled=[],codexEnabled=true,started=()=>false,blocked=()=>false}){
+  Object.assign(this,{root,provider,basicFactory,sessionFactory,store,processEnabled,codexEnabled,started,blocked});this.selected=[];this.revision=0;this.cache=null;this.cacheAt=0;
  }
  choices(fresh=false){
   if(!fresh&&this.cache&&Date.now()-this.cacheAt<3000)return structuredClone(this.cache);
   const choices=scopes.map(id=>{
-   const process_enabled=id==='codex'||this.processEnabled.includes(id);
+   const process_enabled=id==='codex'?this.codexEnabled:this.processEnabled.includes(id);
+   if(id==='codex'&&!process_enabled)return {id,process_enabled,state:'disabled',bundled:false};
    if(!this.store||typeof this.sessionFactory!=='function')return {id,process_enabled,state:'not_packaged',bundled:false};
    let status;
    try{if(id==='codex'){this.store.verifyBuiltin();status='available';}
