@@ -12,6 +12,7 @@
 <body>
 <dialog id="consumerWelcome" class="consumer-welcome" aria-labelledby="consumerWelcomeTitle">
  <div class="welcome-mark" aria-hidden="true"><svg width="45" height="45" viewBox="0 0 64 64" aria-hidden="true"><path class="mark-link mark-link-one" d="M12 14L39 32" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path class="mark-link mark-link-two" d="M39 32L12 50" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle class="mark-node mark-node-one" cx="12" cy="14" r="8" fill="currentColor"/><circle class="mark-node mark-node-two" cx="39" cy="32" r="8.5" fill="currentColor"/><circle class="mark-node mark-node-three" cx="12" cy="50" r="8" fill="currentColor"/><path class="mark-cursor" d="M39 50H56" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></div>
+ <button type="button" data-language-toggle class="language-toggle welcome-language">EN</button>
  <p class="eyebrow">CLI GRAPH / 欢迎使用</p><h1 id="consumerWelcomeTitle">让我们开始吧。</h1>
  <p class="welcome-subtitle">在一个工作台上，只读查看本机的 AI 工具和活动。</p>
  <button id="consumerStart" type="button" class="consumer-primary" autofocus>开始使用 <span aria-hidden="true">→</span></button>
@@ -42,7 +43,7 @@
       <span>CLI Graph</span>
     </a>
 
-    <div class="top-right"><div class="status-stack"><span id="mode" class="badge neutral">初始化</span><span id="connection" class="badge neutral">等待采集</span></div><button id="pauseMonitoring" disabled title="当前观察模式暂不支持暂停">暂停监控</button><span class="local-label"><i></i>本地工作区</span><button id="themeToggle" class="theme-button" aria-label="切换明暗主题" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span id="themeLabel">深色</span></button></div>
+    <div class="top-right"><div class="status-stack"><span id="mode" class="badge neutral">初始化</span><span id="connection" class="badge neutral">等待采集</span></div><button id="pauseMonitoring" disabled title="当前观察模式暂不支持暂停">暂停监控</button><span class="local-label"><i></i>本地工作区</span><button type="button" data-language-toggle class="language-toggle">EN</button><button id="themeToggle" class="theme-button" aria-label="切换明暗主题" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span id="themeLabel">深色</span></button></div>
   </div>
 </header>
 <div id="demoBanner" class="demo-banner" hidden role="status"><div><strong>演示模式 · 模拟数据</strong><span>不读取本机数据、不安装工具、不调用模型，也不会写入真实历史或用量。</span></div><div class="demo-actions"><button id="demoReplay" type="button">重播示例</button><button id="demoExit" type="button">退出演示</button></div></div>
