@@ -40,7 +40,7 @@ Windows 便携包不捆绑存在已知依赖风险的 npm/npx/Corepack；工具�
 
 表格表示已实现的观察方式，不代表所有 CLI 版本与真实模型任务都兼容。历史私有测试中，控制器显式参与的 Kimi → MiniMax 真实任务链通过；Codex 模型调用超时、DSH 调用失败，仍待解决。详见[验收范围与限制](RELEASE-CANDIDATE.md)。
 
-**发行后的源码更新：** [PR #2](https://github.com/csunichg/CLI-Graph/pull/2) 已修复 Windows 下 DSH 0.3.0-rc.5 的进程识别问题，且在 `main` 完成不调用模型的验证。当前 v0.5.4-preview 下载包未替换，不包含此修复；DSH 模型连接失败仍是独立待解决问题。
+**发行后的源码更新：** [PR #2](https://github.com/csunichg/CLI-Graph/pull/2) 已修复 Windows 下 DSH 0.3.0-rc.5 的进程识别问题，且在 `main` 完成不调用模型的验证。当前 v0.5.4-preview 下载包未替换，不包含此修复；DSH 模型连接失败仍是独立待解决问题。后续源码已增加独立厂商选择、记住首次引导、安全官方登录指引、可验证的按需进程/会话组件及精简候选包构建。请见[路线图](ROADMAP.md)与[下一预发行验收门槛](docs/preview-release-gate.md)；没有发布新的二进制包。
 
 默认不读取本地会话、不保留历史、不调度或调用模型。缺失的 Token 信息仍为未知；进程关系并不等于任务传输。[隐私与证据边界](docs/PRIVACY.md)
 

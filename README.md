@@ -38,7 +38,7 @@ Verify the archive against [SHA256SUMS.txt](https://github.com/csunichg/CLI-Grap
 
 The table describes implemented observation paths, not a guarantee that every CLI version or live model task works. The scoped real Kimi → MiniMax controller-mediated chain passed in private testing, while the Codex model attempt timed out and DSH failed. [Validation scope and limitations](RELEASE-CANDIDATE.md).
 
-**Post-release source update:** [PR #2](https://github.com/csunichg/CLI-Graph/pull/2) fixes Windows process detection for DSH 0.3.0-rc.5. This model-free fix is verified on `main`, but is not included in the unchanged v0.5.4-preview downloads. It does not resolve the separate DSH model connectivity failure.
+**Post-release source update:** [PR #2](https://github.com/csunichg/CLI-Graph/pull/2) fixes Windows process detection for DSH 0.3.0-rc.5. This model-free fix is verified on `main`, but is not included in the unchanged v0.5.4-preview downloads. It does not resolve the separate DSH model connectivity failure. The development branch also adds independent vendor selection, remembered onboarding, safe official login guides, verified on-demand process/session modules, and slim candidate packaging. See [roadmap](ROADMAP.md) and [next-preview release gates](docs/preview-release-gate.md). No later binary is currently published.
 
 The workbench does not schedule or call models in passive mode. It does not read session data or retain history by default. Missing token data remains unknown; process ancestry does not prove a task transfer. [Privacy and evidence boundaries](docs/PRIVACY.md).
 
