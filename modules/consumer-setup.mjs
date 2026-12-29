@@ -77,8 +77,18 @@ function makeWorker({root,id,version,integrity,mode,onMessage,onDone}){
  return worker;
 }
 export class ConsumerSetup{
- constructor(root,{fetchFn=fetch,clock=now,preflight=installPreflight,workerFactory=makeWorker,enableModule=null,onStart=null,configureScope=null,catalog=readOnlyCliCatalog}={}){
-  this.root=path.resolve(root);safeDir(this.root);this.officialOnly=fs.existsSync(path.join(this.root,'tools','node','CLI-GRAPH-NODE-ONLY.txt'));this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.configureScope=configureScope;this.guided=null;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
+ constructor(root,{fetchFn=fetch,clock=now,preflight=installPreflight,workerFactory=makeWorker,enableModule=null,onStart=null,configureScope=null,reopenScope=null,preferences=null,catalog=readOnlyCliCatalog}={}){
+  this.root=path.resolve(root);safeDir(this.root);this.officialOnly=fs.existsSync(path.join(this.root,'tools','node','CLI-GRAPH-NODE-ONLY.txt'));this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.configureScope=configureScope;this.reopenScope=reopenScope;this.preferences=preferences;this.preferenceState=preferences?'not_saved':'session_only';this.guided=null;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
+ }
+ restore(){if(!this.preferences||!this.configureScope)return;
+  let selected;try{selected=this.preferences.read();}catch{this.preferenceState='unavailable';this.configureScope([]);return;}
+  if(selected===null)return;
+  const enabled=selected.filter(id=>['builtin','installed_disabled'].includes(moduleInfo(this.root,id).state));
+  this.configureScope(enabled);this.started=true;this.guided={selected:[...selected],enabled,unavailable:selected.filter(id=>!enabled.includes(id))};this.preferenceState='remembered';
+ }
+ rememberSelection(){if(!this.preferences||!this.guided)return;try{this.preferences.save(this.guided.selected);this.preferenceState='saved';}catch{this.preferenceState='unavailable';}}
+ reopen(){if(!this.started||this.preparing||this.job?.running||typeof this.reopenScope!=='function')throw Error('GUIDE_REOPEN_UNAVAILABLE');
+  this.reopenScope();this.started=false;this.plans.clear();this.cachedEntries=null;return this.snapshot();
  }
  start(){if(this.started)return this.snapshot();this.started=true;
   if(typeof this.enableModule==='function')for(const e of this.catalog().clis.filter(e=>ids.has(e.id)&&e.id!=='codex')){try{const m=moduleInfo(this.root,e.id);if(m.state==='installed_disabled'||m.state==='bundled_available'&&e.launcher_status==='launcher_found_version_unverified')this.enable(e.id);}catch(e){this.lastError=knownError(e);}}
@@ -98,11 +108,11 @@ export class ConsumerSetup{
    enabled.push(id);
   }catch{unavailable.push(id);}
   try{this.configureScope(enabled);if(enabled.length)this.onStart?.();}catch{throw Error('OBSERVATION_MODULE_START_FAILED');}
-  this.started=true;this.guided={selected:[...selected],enabled,unavailable};this.cachedEntries=null;return this.snapshot();
+  this.started=true;this.guided={selected:[...selected],enabled,unavailable};this.rememberSelection();this.cachedEntries=null;return this.snapshot();
  }
  snapshot(){
   if(!this.cachedEntries||this.clock()-this.cacheAt>=3000){this.cachedEntries=this.catalog().clis.filter(e=>ids.has(e.id)).map(e=>({id:e.id,name:e.name,package:e.package,official_help:e.url,launcher_status:e.launcher_status,installed:installedRecords(this.root,e.id),module:moduleInfo(this.root,e.id).state}));this.cacheAt=this.clock();}
-  return {enabled:true,installation_mode:this.officialOnly?'official_help_only':'isolated_install',started:this.started,guide_supported:typeof this.configureScope==='function',guide:this.guided?structuredClone(this.guided):null,preparing:this.preparing,job:this.job?{...this.job.public,running:this.job.running}:null,entries:structuredClone(this.cachedEntries),last_error:this.lastError};
+  return {enabled:true,installation_mode:this.officialOnly?'official_help_only':'isolated_install',started:this.started,guide_supported:typeof this.configureScope==='function',guide_reopen_supported:typeof this.reopenScope==='function',preference_state:this.preferenceState,guide:this.guided?structuredClone(this.guided):null,preparing:this.preparing,job:this.job?{...this.job.public,running:this.job.running}:null,entries:structuredClone(this.cachedEntries),last_error:this.lastError};
  }
  async prepare(id){
   checkId(id);if(!this.started||this.preparing||this.job?.running)throw Error('SETUP_BUSY_OR_NOT_STARTED');
@@ -120,12 +130,13 @@ export class ConsumerSetup{
  }
  enable(id){
   checkId(id);if(!this.started||this.preparing||this.job?.running||typeof this.enableModule!=='function')throw Error('SETUP_BUSY_OR_UNAVAILABLE');
-  if(id==='codex'){this.enableModule(id);this.cachedEntries=null;return {id,state:'enabled'};}
+  if(id==='codex'){this.enableModule(id);this.rememberAdded(id);this.cachedEntries=null;return {id,state:'enabled'};}
   const info=moduleInfo(this.root,id);
   if(info.state==='bundled_available')info.store.install(id,info.bytes);
   else if(info.state!=='installed_disabled')throw Error('OPTIONAL_MODULE_NOT_AVAILABLE');
-  this.enableModule(id);this.cachedEntries=null;return {id,state:'enabled'};
+  this.enableModule(id);this.rememberAdded(id);this.cachedEntries=null;return {id,state:'enabled'};
  }
+ rememberAdded(id){if(!this.guided)return;this.guided.selected=[...new Set([...this.guided.selected,id])];this.guided.enabled=[...new Set([...this.guided.enabled,id])];this.guided.unavailable=this.guided.unavailable.filter(x=>x!==id);this.rememberSelection();}
  begin(key){
   if(!this.started||this.job?.running||this.preparing||!opaque(key))throw Error('SETUP_BUSY_OR_CONFIRMATION_REQUIRED');
   if(this.officialOnly)throw Error('NPM11_RUNTIME_REQUIRED');

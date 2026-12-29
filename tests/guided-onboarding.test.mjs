@@ -39,7 +39,8 @@ test('initial selection and later enable use the same scope; do not implicitly s
 test('actual consumer entry, guided route and same-origin safety; skip then enable without scan', {timeout:15000},async()=>{
  const platform=process.platform;if(!['linux','win32'].includes(platform))return;
  const root=temp(),entry=platform==='win32'?'graph/windows-core-server.mjs':'graph/core-server.mjs';const env={};for(const [k,v] of Object.entries(process.env))if(['SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','PATHEXT','TEMP','TMP'].includes(k.toUpperCase()))env[k]=v;Object.assign(env,{PATH:'',HOME:root,USERPROFILE:root,APPDATA:root,LOCALAPPDATA:root});
- const child=spawn(process.execPath,[entry,'--consumer','--tray-control'],{env,stdio:['pipe','pipe','ignore'],windowsHide:true});const exited=once(child,'close');
+ const app=path.join(root,'app');fs.mkdirSync(app);for(const d of ['graph','collector','modules','ui','telemetry','correlator','protocol'])fs.cpSync(path.resolve(d),path.join(app,d),{recursive:true});
+ const child=spawn(process.execPath,[entry,'--consumer','--tray-control'],{cwd:app,env,stdio:['pipe','pipe','ignore'],windowsHide:true});const exited=once(child,'close');
  try{
   const url=await new Promise((resolve,reject)=>{let buf='';const deadline=setTimeout(()=>reject(Error('entry readiness timed out')),8000);const fail=e=>{clearTimeout(deadline);reject(e);};child.stdout.on('data',b=>{buf+=b;const m=buf.match(/GRAPH_READY (http:\/\/[^\r\n]+)\r?\n/);if(m){clearTimeout(deadline);resolve(new URL(m[1]));}});child.once('error',fail);child.once('close',code=>fail(Error('entry exited '+code)));});
   const headers={'X-Graph-Token':url.hash.slice(1),Origin:url.origin};const get=async()=>{const r=await fetch(url.origin+'/api/graph',{headers});assert.equal(r.status,200);return r.json();};const post=(route,h=headers,body)=>fetch(url.origin+'/api/consumer/'+route,{method:'POST',headers:h,...(body?{body}:{})});
