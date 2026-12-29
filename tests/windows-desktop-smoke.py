@@ -20,6 +20,8 @@ def run(flag, markers):
     print(p.stdout,end="")
     assert p.returncode==0,(flag,p.returncode)
     for m in markers:assert m in p.stdout,(flag,m)
+    if flag=="--self-test":
+        assert p.stdout.count("DESKTOP_STARTUP_NAVIGATION_ID_OK")==2, (flag,"initial and restarted navigation IDs")
 run("--self-test-fallback",("DESKTOP_MISSING_RUNTIME_GUIDANCE_AND_WEB_FALLBACK_OK","DESKTOP_SELF_TEST_OK OWNED_CHILD_EXITED"))
 run("--self-test-export-block",("DESKTOP_EXPORT_BLOCK_OK","DESKTOP_SELF_TEST_OK OWNED_CHILD_EXITED"))
 run("--self-test-export-cancel",("DESKTOP_EXPORT_CANCEL_OK","DESKTOP_SELF_TEST_OK OWNED_CHILD_EXITED"))

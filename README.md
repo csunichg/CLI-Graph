@@ -6,7 +6,7 @@
 
 CLI Graph is a local-first, read-only-by-default workbench for observing coding CLI processes, task metadata, observed token usage and diagnostics.
 
-[中文](README.zh-CN.md) · [macOS preview · Apple Silicon](https://github.com/csunichg/CLI-Graph/blob/feat/macos-support/docs/INSTALL.md#macos) · [Build from source](SOURCE-BUILD.md) · [Getting started](docs/INSTALL.md) · [Actions](https://github.com/csunichg/CLI-Graph/actions) · [Roadmap](ROADMAP.md)
+[中文](README.zh-CN.md) · [macOS preview · Apple Silicon](https://github.com/csunichg/CLI-Graph/blob/feat/macos-support/docs/INSTALL.md#macos) · [Build from source](SOURCE-BUILD.md) · [Getting started](docs/INSTALL.md) · [Actions](https://github.com/csunichg/CLI-Graph/actions) · [Roadmap](ROADMAP.md) · [Extension development](docs/EXTENSION-DEVELOPMENT.md)
 
 ## Get started
 
@@ -44,11 +44,11 @@ The workbench does not schedule or call models in passive mode. It does not read
 
 ## Development and reproducibility
 
-Development source includes a clearly labelled offline demonstration from the welcome screen. Sample graph, task receipts and Token figures are synthetic; the demo does not start CLI tools, use real graph APIs or store sample events. This is not yet part of the v0.6.0-preview downloads.
+Development source includes a clearly labelled offline demonstration from the welcome screen. Sample graph, task receipts and Token figures are synthetic; the demo does not start CLI tools, use real graph APIs or store sample events. This is not yet part of the v0.6.0-preview downloads. The development Diagnostics page also offers a local problem-report preview with a bounded allowlisted summary; no report is sent automatically. The Tools page also offers an explicit, read-only GitHub release check; it never downloads or installs an update. A compact EN/中文 control switches the welcome flow and web workbench interface; native operating-system dialogs and machine-readable export schemas are unchanged. Steady graph refreshes retain node/edge elements; [reproduce the synthetic browser benchmark](docs/GRAPH-PERFORMANCE.md). Development source also includes a separate Projects overview from explicit current-session workspace bindings; ambiguous sessions remain ungrouped. The development Tasks view also draws verified actor receipt relationships and opens the sequence-validated task trace; unconfirmed dispatches never create edges. A [synthetic task relationship screenshot](docs/images/offline-demo-task-relationships.png) illustrates the separate view. Selected verified traces can be replayed step by step without affecting live monitoring. Development graph filters include optional tool aggregation, confirmed-only subtree folding, focus mode and explicit scale/background pan; ordinary scrolling and default card size are unchanged. Development resource observation is scoped to verified target process identities; CPU is one-core normalized, memory is RSS / working set, with explicit coverage and unknowns. No provider-reported generation speed or context capacity is inferred. See [resource evidence](docs/RESOURCE-EVIDENCE.md).
 
 <details><summary>Screenshot: offline demo (development source, synthetic data)</summary>
 
-![Actual workbench running in offline demonstration mode with synthetic sample data](docs/images/offline-demo-preview.png)
+![Actual workbench running in offline demonstration mode with synthetic sample data](docs/images/offline-demo-en-preview.png)
 
 </details>
 

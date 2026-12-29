@@ -44,7 +44,8 @@ export function receiptFlowView(snapshot,{now=Date.now(),paused=false,disconnect
   const quiet=active&&checked.clockOrdered&&at(now)&&now>=t.last_ms&&now-t.last_ms>=300000&&!terminal.has(t.state)&&t.state!=='waiting_approval';
   const failed=checked.outcome==='failed'||checked.outcome==='denied';
   const priority=t.state==='waiting_approval'?0:failed?1:quiet?2:terminal.has(t.state)?4:3;
-  const row={task_key:t.task_key,from:t.from,to:t.to,state:t.state,last_ms:t.last_ms,accepted,returned,motion,quiet,failed,priority};rows.push(row);
+  const trace=(byTask.get(t.task_key)||[]).map(e=>({task_key:t.task_key,sequence:e.sequence,actor:e.actor,kind:e.kind,received_at_ms:e.received_at_ms}));
+  const row={task_key:t.task_key,from:t.from,to:t.to,state:t.state,last_ms:t.last_ms,accepted,returned,motion,quiet,failed,priority,trace};rows.push(row);
   if(!accepted){unconfirmed++;continue;}confirmed++;
   const id=t.from+'>'+t.to;let p=pairs.get(id);
   if(!p){p={id,from:t.from,to:t.to,count:0,working:0,waiting:0,ended:0,returned:0,latest:null,target:null,motion:null,motionAt:-1};pairs.set(id,p);}
