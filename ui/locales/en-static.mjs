@@ -220,5 +220,10 @@ export default Object.freeze({
 "会话数据源":"Session data sources",
 "我同意读取上面选中工具的本地会话记录。":"I agree to read local session records for the selected tools.",
 "切换范围会清除旧的内存任务/用量，停止单独启用的匿名历史保留（已保存文件不会删除）与通知。下次打开 App 恢复基础监控。跨 CLI 的任务传递仍需真实回执，不从进程关系猜测。":"Changing scope clears old in-memory tasks/usage, stops separately enabled anonymous retention (saved files remain) and notifications. Next launch restores basic monitoring. Cross-CLI transfer requires real receipts, not inferred process relationships.",
-"启用所选监控":"Enable selected monitoring"
+"启用所选监控":"Enable selected monitoring" ,
+"项目":"Projects",
+"项目概览":"Projects",
+"仅依据已核实的会话当前工作区归组，不推断历史项目归属。":"Group only by verified current session workspaces; no inferred historical project attribution.",
+"项目归属说明":"About project grouping",
+"多个或缺少工作区绑定的会话进入未分组。任务状态是最近可核实的记录，进程在线不表示执行中。Token 为按当前工作区观察的部分用量，并非完整账单或订阅额度。":"Sessions with multiple or missing workspace bindings are ungrouped. Task status is the last verified record; an online process does not imply execution. Token figures are partial observed usage by current workspace, not a bill or subscription quota."
 });

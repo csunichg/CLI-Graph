@@ -34,5 +34,19 @@ export default Object.freeze({
 "在 mcode 中查看 /status。账号计划和 API 费用取决于自己的服务提供方。":"Check /status in mcode. Account plan and API charges depend on your service provider.",
 "示例项目 A":"Sample project A",
 "示例项目 B":"Sample project B",
-"切换语言":"Switch language"
+"切换语言":"Switch language" ,
+"模拟项目 · 非真实数据":"Sample projects · Not real data",
+"历史回放不推断项目归属":"History does not infer project attribution",
+"当前记录可能已过时，仅显示最近可核实信息":"Records may be stale; showing last verified information",
+"按明确的当前会话工作区展示，不代表正在执行任务":"Explicit current session workspaces only; not evidence of active execution",
+"尚无可核实的项目或会话。基础监控仍可正常使用。":"No verified projects or sessions yet. Basic monitoring remains available.",
+"记录的任务":"Recorded tasks",
+"记录待审批":"Recorded awaiting approval",
+"近期执行记录":"Recent running records",
+"有观测记录的会话：":"Observed sessions: ",
+"失败记录：":"Failure records: ",
+"陈旧或冲突记录：":"Stale or conflicting records: ",
+"最后活动：":"Last activity: ",
+"Token（当前工作区可见部分）：":"Tokens (observed by current workspace): ",
+"查看任务":"View tasks"
 });

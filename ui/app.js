@@ -5,6 +5,7 @@ import {receiptFlowView} from '/receipt-flow.mjs';
 import {authenticationGuide} from '/auth-guide.mjs';
 import {diagnosticView,diagnosticExport} from '/diagnostic-view.mjs';
 import {demoSnapshot} from '/demo-snapshot.mjs';
+import {projectView} from '/project-view.mjs';
 import {makeProblemReport} from '/problem-report.mjs';
 import {readLocale,persistLocale,localizeStatic,translate} from '/i18n.mjs';
 const languageStorage=()=>{try{return globalThis.localStorage;}catch{return null;}};
@@ -331,7 +332,7 @@ function renderTasks(){
  if(frozenTasks){const at=frozenTasks.times[Number($('timelineSlider').value)];$('timelineAt').textContent=humanTime(at);}
  syncProjectOptions(data);
  const project=frozenTasks?'all':$('projectFilter').value,status=$('taskStateFilter').value;
- const tasks=(data.tasks||[]).filter(t=>Object.hasOwn(taskStateNames,t.state)&&isAnonymousId(t.task_key)&&isAnonymousId(t.session_key)&&(project==='all'||(project==='unknown'?!t.project_keys?.length:t.project_keys?.includes(project)))&&(status==='all'||t.state===status));
+ const tasks=(data.tasks||[]).filter(t=>Object.hasOwn(taskStateNames,t.state)&&isAnonymousId(t.task_key)&&isAnonymousId(t.session_key)&&(project==='all'||(project==='unknown'?t.project_keys?.length!==1:t.project_keys?.length===1&&t.project_keys[0]===project))&&(status==='all'||t.state===status));
  const ids=new Set(tasks.map(t=>t.harness+':'+t.session_key+':'+t.task_key));
  $('taskSummary').textContent=(data.tasks?.length||0)+tr(' 个有记录的任务 · ')+(data.truncated?tr('部分历史记录已达到保留上限'):tr('仅显示已核实的生命周期事件'))+(data.connection_state==='stale'?tr(' · 连接中断，显示上次记录'):data.connection_state==='partial'?tr(' · 部分模块采集不可用，其他模块仍在更新'):'');
  badge($('taskConnection'),frozenTasks?tr('历史浏览'):data.connection_state==='stale'?tr('连接中断'):data.connection_state==='partial'?tr('部分可见'):data.tasks?.length?tr('已核实记录'):tr('暂无记录'),frozenTasks?'replay':data.connection_state==='stale'?'unavailable':data.connection_state==='partial'?'degraded':data.tasks?.length?'ready':'neutral');
@@ -577,9 +578,29 @@ function activatePage(page,{focus=true,scroll=true}={}){
  if(focus)target.querySelector('h1')?.focus({preventScroll:true});
  if(page==='overview'&&current)requestAnimationFrame(()=>{renderGraph();renderDetail();$('graphScroll').scrollLeft=savedOverviewScroll;});
  if(page==='sessions'&&current)renderUsageDetails(current.usage_summary);
+ if(page==='projects'&&current)renderProjects();
 }
 for(const button of document.querySelectorAll('[data-page],[data-jump]'))button.addEventListener('click',()=>activatePage(button.dataset.page||button.dataset.jump));
 document.querySelector('.brand')?.addEventListener('click',e=>{e.preventDefault();activatePage('overview');});
+let projectViewKey='';
+function renderProjects(){
+ if(!current||$('page-projects').hidden)return;
+ const v=projectView(current,{disconnected:monitorDisconnected}),holder=$('projectCards');
+ const key=JSON.stringify([v,current?.project_preferences?.aliases||[],demoMode]);if(key===projectViewKey)return;projectViewKey=key;
+ textOf($('projectViewStatus'),demoMode?tr('模拟项目 · 非真实数据'):v.historical?tr('历史回放不推断项目归属'):v.stale?tr('当前记录可能已过时，仅显示最近可核实信息'):tr('按明确的当前会话工作区展示，不代表正在执行任务'));
+ const expanded=new Set([...holder.querySelectorAll('.project-card-details[open]')].map(d=>d.closest('.project-card').dataset.key));holder.replaceChildren();
+ if(!v.groups.length){holder.append(elem('p',tr('尚无可核实的项目或会话。基础监控仍可正常使用。'),'muted'));return;}
+ for(const g of v.groups){
+  const card=elem('article',undefined,'panel project-card'),heading=elem('h2',g.key?projectLabel(g.key):tr('未分组或多个工作区'));
+  card.dataset.key=g.key||'ungrouped';const stats=elem('div',undefined,'project-stats');
+  for(const [label,value] of [[tr('会话'),g.sessions],[tr('记录的任务'),g.recorded_tasks],[tr('记录待审批'),g.waiting],[tr('近期执行记录'),g.recent_running]]){const stat=elem('div');stat.append(elem('span',label,'muted'),elem('strong',number(value)));stats.append(stat);}
+  const details=elem('details',undefined,'disclosure project-card-details');details.open=expanded.has(card.dataset.key);details.append(elem('summary',tr('详情')),elem('p',g.tools.map(h=>names[h]).filter(Boolean).join(' · ')||tr('未知工具'),'muted'),elem('p',tr('有观测记录的会话：')+number(g.observed_sessions)+' · '+tr('失败记录：')+number(g.failed)+' · '+tr('陈旧或冲突记录：')+number(g.stale),'muted'),elem('p',tr('最后活动：')+humanTime(g.last_activity_ms),'muted'));
+  const usage=elem('p',tr('Token（当前工作区可见部分）：')+number(g.usage?.known_token_sum)+(g.usage?.stale?' · '+tr('上次'):''),'project-usage');
+  const open=elem('button',tr('查看任务'),'text-button');open.type='button';open.disabled=!g.recorded_tasks;
+  open.addEventListener('click',()=>{activatePage('tasks');if(frozenTasks)$('resumeTimeline').click();$('taskStateFilter').value='all';selectedTask=null;const filter=$('projectFilter');if([...filter.options].some(o=>o.value===(g.key||'unknown'))){filter.value=g.key||'unknown';}renderTasks();});
+  card.append(heading,stats,usage,details,open);holder.append(card);
+ }
+}
 function renderSidebarTools(){
  const holder=$('sidebarTools'),catalog=Array.isArray(current?.module_catalog)?current.module_catalog:null;
  holder.replaceChildren();
@@ -873,7 +894,7 @@ function render(){
  $('notice').textContent=current?.monitor_control?.paused?tr('已暂停采集，实际 CLI 继续运行。'):replay?tr('历史回放，不是正在运行的 CLI。'):processState!=='ready'?tr('采集状态：')+label(processState)+'。'+(processState==='degraded'?tr('部分信息暂不可用。'):''):tr('连线仅表示已确认的启动关系，不代表任务传输。');
  if(demoMode){$('notice').textContent=tr('以下均为模拟示例，启动关系和任务传递由不同证据展示。');$('healthLabel').textContent=tr('模拟');$('healthNote').textContent=tr('未读取本机进程或会话。');$('lastSeen').textContent=tr('模拟场景');$('graphViewMode').textContent=tr('· 模拟示例');}
  if(metrics.hidden)$('notice').textContent+=tr(' 有 ')+metrics.hidden+tr(' 个历史节点未展示。');
- renderGraph(metrics);renderReceiptFlow();renderDetail();renderSources();renderSessions();renderTelemetry();renderTasks();renderReceipts();renderCliHelp();renderSidebarTools();renderRecentActivity();renderConsumer();renderMonitorMode();syncNotificationOptions();updateMonitorButton();observeNotifications();
+ renderGraph(metrics);renderProjects();renderReceiptFlow();renderDetail();renderSources();renderSessions();renderTelemetry();renderTasks();renderReceipts();renderCliHelp();renderSidebarTools();renderRecentActivity();renderConsumer();renderMonitorMode();syncNotificationOptions();updateMonitorButton();observeNotifications();
 }
 for(const c of document.querySelectorAll('.toolbar input'))c.addEventListener('change',()=>{if(current)render();});
 let lastWidth=0;
