@@ -53,6 +53,7 @@ export async function startGraphServer(provider,{port=0,receiptActors=null,onShu
        try{
         let result;
         if(req.url==='/api/consumer/start')result=consumerSetup.start();
+        else if(req.url.startsWith('/api/consumer/guide/')){const choice=req.url.slice('/api/consumer/guide/'.length);if(!/^(?:none|(?:codex|dsh|kimi-code|minimax-code)(?:,(?:codex|dsh|kimi-code|minimax-code)){0,3})$/.test(choice))return reply(400,'Invalid guide selection');result=consumerSetup.startGuided(choice==='none'?[]:choice.split(','));}
         else if(m)result=m[1]==='prepare'?await consumerSetup.prepare(m[2]):consumerSetup.enable(m[2]);
         else if(install)result=consumerSetup.begin(install[1]);
         else if(verify)result=verify[1]==='verify'?consumerSetup.verify(verify[2],verify[3]):consumerSetup.openDirectory(verify[2],verify[3]);

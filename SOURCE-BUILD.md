@@ -57,7 +57,7 @@ Click **Start** in the local workbench. Alternatively, run `node graph/windows-c
 
 The source supports `--without-codex` on both core server entry points (for example, `node graph/core-server.mjs --without-codex --consumer` on Linux, or `node graph/windows-core-server.mjs --without-codex --consumer` on Windows). This omits the bundled Codex adapter from the selected collection scope; it does not uninstall any vendor tool. An empty scope opens the workbench without starting a native process collector or requiring any vendor login. With a locally verified DLC installed, add `--dlc dsh` (or the corresponding module ID) to select only that adapter. Session observation remains a separate opt-in with an installed native session companion; the legacy shared developer session exporters still require their original scope. The default launch behavior is unchanged.
 
-This is the first vendor-independent core step on the source branch, not the complete first-run wizard or a change to previously released binaries.
+The consumer welcome screen now offers explicit tool selection or a skip into a paused workspace. Only selected, locally verified adapter descriptors can be installed; installing or logging into vendor CLIs remains separate. Tool selection is scoped to the current app launch for now. This source work does not change previously released binaries.
 
 The basic mode does not read CLI sessions, call models, or save history. The full URL contains a local access capability; do not paste it into an issue or share it with anyone. Closing a browser tab does not stop the server; press Ctrl+C in its terminal when finished.
 
@@ -79,7 +79,7 @@ The verifier isolates a temporary home and uses public/synthetic fixtures, not a
 
 | Scope | Checks |
 |---|---|
-| Both platforms | `node --test tests/*.test.mjs` |
+| Both platforms | `node --test tests/*.test.mjs`, hosted headless first-run guidance tests |
 | Linux baseline | `python3 -B tests/linux-desktop-recovery-smoke.py` |
 | Linux native | `node tests/modular-native-smoke.mjs` |
 | Windows native | `dotnet build/modular-windows-probe/ModularWindowsProbe.dll --self-test`, `node tests/windows-modular-native-smoke.mjs` |

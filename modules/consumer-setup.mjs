@@ -77,16 +77,32 @@ function makeWorker({root,id,version,integrity,mode,onMessage,onDone}){
  return worker;
 }
 export class ConsumerSetup{
- constructor(root,{fetchFn=fetch,clock=now,preflight=installPreflight,workerFactory=makeWorker,enableModule=null,onStart=null,catalog=readOnlyCliCatalog}={}){
-  this.root=path.resolve(root);safeDir(this.root);this.officialOnly=fs.existsSync(path.join(this.root,'tools','node','CLI-GRAPH-NODE-ONLY.txt'));this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
+ constructor(root,{fetchFn=fetch,clock=now,preflight=installPreflight,workerFactory=makeWorker,enableModule=null,onStart=null,configureScope=null,catalog=readOnlyCliCatalog}={}){
+  this.root=path.resolve(root);safeDir(this.root);this.officialOnly=fs.existsSync(path.join(this.root,'tools','node','CLI-GRAPH-NODE-ONLY.txt'));this.fetchFn=fetchFn;this.clock=clock;this.preflight=preflight;this.workerFactory=workerFactory;this.enableModule=enableModule;this.onStart=onStart;this.configureScope=configureScope;this.guided=null;this.catalog=catalog;this.cachedEntries=null;this.cacheAt=0;this.plans=new Map();this.job=null;this.preparing=false;this.started=false;this.lastError=null;
  }
  start(){if(this.started)return this.snapshot();this.started=true;
   if(typeof this.enableModule==='function')for(const e of this.catalog().clis.filter(e=>ids.has(e.id)&&e.id!=='codex')){try{const m=moduleInfo(this.root,e.id);if(m.state==='installed_disabled'||m.state==='bundled_available'&&e.launcher_status==='launcher_found_version_unverified')this.enable(e.id);}catch(e){this.lastError=knownError(e);}}
   try{this.onStart?.();}catch(e){this.started=false;throw Error('OBSERVATION_MODULE_START_FAILED');}
   this.cachedEntries=null;return this.snapshot();}
+ // Guided entry explicitly selects observational modules, never vendor login or
+ // execution. A missing adapter is reported without blocking the empty shell.
+ startGuided(selected){
+  if(!Array.isArray(selected)||selected.length>ids.size||new Set(selected).size!==selected.length||selected.some(id=>!ids.has(id)))throw Error('INVALID_GUIDED_SCOPE');
+  if(typeof this.configureScope!=='function')throw Error('GUIDED_SCOPE_UNAVAILABLE');
+  if(this.started)return this.snapshot();
+  const enabled=[],unavailable=[];
+  for(const id of selected)try{
+   const info=moduleInfo(this.root,id);
+   if(info.state==='bundled_available')info.store.install(id,info.bytes);
+   else if(!['builtin','installed_disabled'].includes(info.state))throw Error('OPTIONAL_MODULE_NOT_AVAILABLE');
+   enabled.push(id);
+  }catch{unavailable.push(id);}
+  try{this.configureScope(enabled);if(enabled.length)this.onStart?.();}catch{throw Error('OBSERVATION_MODULE_START_FAILED');}
+  this.started=true;this.guided={selected:[...selected],enabled,unavailable};this.cachedEntries=null;return this.snapshot();
+ }
  snapshot(){
   if(!this.cachedEntries||this.clock()-this.cacheAt>=3000){this.cachedEntries=this.catalog().clis.filter(e=>ids.has(e.id)).map(e=>({id:e.id,name:e.name,package:e.package,official_help:e.url,launcher_status:e.launcher_status,installed:installedRecords(this.root,e.id),module:moduleInfo(this.root,e.id).state}));this.cacheAt=this.clock();}
-  return {enabled:true,installation_mode:this.officialOnly?'official_help_only':'isolated_install',started:this.started,preparing:this.preparing,job:this.job?{...this.job.public,running:this.job.running}:null,entries:structuredClone(this.cachedEntries),last_error:this.lastError};
+  return {enabled:true,installation_mode:this.officialOnly?'official_help_only':'isolated_install',started:this.started,guide_supported:typeof this.configureScope==='function',guide:this.guided?structuredClone(this.guided):null,preparing:this.preparing,job:this.job?{...this.job.public,running:this.job.running}:null,entries:structuredClone(this.cachedEntries),last_error:this.lastError};
  }
  async prepare(id){
   checkId(id);if(!this.started||this.preparing||this.job?.running)throw Error('SETUP_BUSY_OR_NOT_STARTED');
@@ -104,7 +120,7 @@ export class ConsumerSetup{
  }
  enable(id){
   checkId(id);if(!this.started||this.preparing||this.job?.running||typeof this.enableModule!=='function')throw Error('SETUP_BUSY_OR_UNAVAILABLE');
-  if(id==='codex')return {id,state:'builtin'};
+  if(id==='codex'){this.enableModule(id);this.cachedEntries=null;return {id,state:'enabled'};}
   const info=moduleInfo(this.root,id);
   if(info.state==='bundled_available')info.store.install(id,info.bytes);
   else if(info.state!=='installed_disabled')throw Error('OPTIONAL_MODULE_NOT_AVAILABLE');

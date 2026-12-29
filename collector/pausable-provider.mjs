@@ -52,8 +52,8 @@ export const LOCAL_SESSION_CONSENT='local_session_metadata_v1';
 // In-App consent applies only to this service lifetime. No preference file,
 // archive, vendor login or model request; installing a companion never starts it.
 export class ConsumerMonitorMode{
- constructor({root,provider,basicFactory,sessionFactory=null,store=null,processEnabled=[],codexEnabled=true,started=()=>false,blocked=()=>false}){
-  Object.assign(this,{root,provider,basicFactory,sessionFactory,store,processEnabled,codexEnabled,started,blocked});this.selected=[];this.revision=0;this.cache=null;this.cacheAt=0;
+ constructor({root,provider,basicFactory,sessionFactory=null,store=null,processEnabled=[],codexEnabled=true,onCodexSelection=null,started=()=>false,blocked=()=>false}){
+  Object.assign(this,{root,provider,basicFactory,sessionFactory,store,processEnabled,codexEnabled,onCodexSelection,started,blocked});this.selected=[];this.revision=0;this.cache=null;this.cacheAt=0;
  }
  choices(fresh=false){
   if(!fresh&&this.cache&&Date.now()-this.cacheAt<3000)return structuredClone(this.cache);
@@ -101,14 +101,23 @@ export class ConsumerMonitorMode{
  }
  // Only restart the Graph collectors, not a vendor program. A process module
  // change cannot implicitly add a session reader.
+ configureInitialScope(ids){
+  if(this.provider.running||this.started()||!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>!scopes.includes(id)))throw Error('INVALID_GUIDED_SCOPE');
+  if(typeof this.onCodexSelection!=='function')throw Error('GUIDED_SCOPE_UNAVAILABLE');
+  this.codexEnabled=ids.includes('codex');this.onCodexSelection(this.codexEnabled);this.processEnabled.splice(0,this.processEnabled.length,...ids.filter(id=>id!=='codex'));this.cache=null;this.revision++;
+ }
  processModuleAdded(id){
-  if(this.processEnabled.includes(id))return;
-  this.processEnabled.push(id);this.cache=null;
-  if(!this.provider.running)return;
+  if(!scopes.includes(id))throw Error('UNKNOWN_CLI');
+  const codex=id==='codex';
+  if(codex?this.codexEnabled:this.processEnabled.includes(id))return;
+  if(codex&&typeof this.onCodexSelection!=='function')throw Error('GUIDED_SCOPE_UNAVAILABLE');
+  const set=on=>{if(codex){this.codexEnabled=on;this.onCodexSelection(on);}else if(on)this.processEnabled.push(id);else this.processEnabled.splice(this.processEnabled.indexOf(id),1);this.cache=null;};
+  set(true);
+  if(!this.provider.running){this.revision++;return;}
   try{
    if(this.provider.reconfigure(this.factory(this.selected))){this.revision++;return;}
    this.selected=[];this.revision++;this.provider.factory=this.basicFactory;
-  }catch(e){this.processEnabled.pop();throw Error('OBSERVATION_MODULE_START_FAILED');}
-  this.processEnabled.pop();throw Error('OBSERVATION_MODULE_START_FAILED');
+  }catch(e){set(false);throw Error('OBSERVATION_MODULE_START_FAILED');}
+  set(false);throw Error('OBSERVATION_MODULE_START_FAILED');
  }
 }

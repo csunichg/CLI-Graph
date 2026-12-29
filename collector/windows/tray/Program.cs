@@ -100,10 +100,13 @@ internal sealed class GraphChild:IDisposable
  }
  internal async Task SelfTest()
  {
-  var initial=await State();if(initial.paused||initial.generation!=1)throw new InvalidOperationException();
-  await Control(true);var paused=await State();if(!paused.paused)throw new InvalidOperationException();
-  await Control(false);var resumed=await State();if(resumed.paused||resumed.generation!=2)throw new InvalidOperationException();
-  await Close();if(!Exited)throw new InvalidOperationException();
+  string stage="initial";
+  try{
+   var initial=await State();if(initial.paused||initial.generation!=1)throw new InvalidOperationException();
+   stage="pause";await Control(true);var paused=await State();if(!paused.paused)throw new InvalidOperationException();
+   stage="resume";await Control(false);var resumed=await State();if(resumed.paused||resumed.generation!=2)throw new InvalidOperationException();
+   stage="close";await Close();if(!Exited)throw new InvalidOperationException();
+  }catch(Exception e){Console.Error.WriteLine("TRAY_SELF_TEST_STAGE="+stage+" TYPE="+e.GetType().Name);throw;}
  }
  public void Dispose()
  {

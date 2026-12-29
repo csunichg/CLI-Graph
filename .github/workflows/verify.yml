@@ -34,6 +34,12 @@ jobs:
         run: bash collector/linux/build-modular.sh
       - name: Run public unit, recovery and controlled native smoke tests
         run: node scripts/verify-public.mjs --native
+      - name: Verify first-run guidance in a local headless browser
+        shell: bash
+        run: |
+          export CLI_GRAPH_TEST_BROWSER="$(command -v google-chrome || command -v chromium)"
+          test -x "$CLI_GRAPH_TEST_BROWSER"
+          node tests/guided-onboarding-browser-smoke.mjs
   windows:
     name: Windows Server 2025 / x64
     runs-on: windows-2025
@@ -62,3 +68,10 @@ jobs:
         run: dotnet build collector/windows/ModularWindowsProbe.csproj -c Release -o build/modular-windows-probe
       - name: Run public unit and controlled native smoke tests
         run: node scripts/verify-public.mjs --native
+      - name: Verify first-run guidance in a local headless browser
+        shell: pwsh
+        run: |
+          $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+          if (-not (Test-Path -LiteralPath $edge)) { throw 'Hosted Edge not found' }
+          $env:CLI_GRAPH_TEST_BROWSER = $edge
+          node tests/guided-onboarding-browser-smoke.mjs
