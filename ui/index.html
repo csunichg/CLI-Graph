@@ -12,9 +12,11 @@
 <body>
 <dialog id="consumerWelcome" class="consumer-welcome" aria-labelledby="consumerWelcomeTitle">
  <div class="welcome-mark" aria-hidden="true"><svg width="45" height="45" viewBox="0 0 64 64" aria-hidden="true"><path class="mark-link mark-link-one" d="M12 14L39 32" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path class="mark-link mark-link-two" d="M39 32L12 50" pathLength="1" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle class="mark-node mark-node-one" cx="12" cy="14" r="8" fill="currentColor"/><circle class="mark-node mark-node-two" cx="39" cy="32" r="8.5" fill="currentColor"/><circle class="mark-node mark-node-three" cx="12" cy="50" r="8" fill="currentColor"/><path class="mark-cursor" d="M39 50H56" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></div>
+ <button type="button" data-language-toggle class="language-toggle welcome-language">EN</button>
  <p class="eyebrow">CLI GRAPH / 欢迎使用</p><h1 id="consumerWelcomeTitle">让我们开始吧。</h1>
  <p class="welcome-subtitle">在一个工作台上，只读查看本机的 AI 工具和活动。</p>
  <button id="consumerStart" type="button" class="consumer-primary" autofocus>开始使用 <span aria-hidden="true">→</span></button>
+ <button id="consumerDemo" type="button" class="welcome-link">先体验演示（无需安装 CLI）</button>
  <button id="consumerSkip" type="button" class="welcome-link" hidden>暂时跳过，进入工作台</button>
  <section id="consumerGuide" class="welcome-guide" hidden aria-labelledby="consumerGuideTitle">
   <h2 id="consumerGuideTitle">接入你的 AI 工具</h2>
@@ -41,11 +43,13 @@
       <span>CLI Graph</span>
     </a>
 
-    <div class="top-right"><div class="status-stack"><span id="mode" class="badge neutral">初始化</span><span id="connection" class="badge neutral">等待采集</span></div><button id="pauseMonitoring" disabled title="当前观察模式暂不支持暂停">暂停监控</button><span class="local-label"><i></i>本地工作区</span><button id="themeToggle" class="theme-button" aria-label="切换明暗主题" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span id="themeLabel">深色</span></button></div>
+    <div class="top-right"><div class="status-stack"><span id="mode" class="badge neutral">初始化</span><span id="connection" class="badge neutral">等待采集</span></div><button id="pauseMonitoring" disabled title="当前观察模式暂不支持暂停">暂停监控</button><span class="local-label"><i></i>本地工作区</span><button type="button" data-language-toggle class="language-toggle">EN</button><button id="themeToggle" class="theme-button" aria-label="切换明暗主题" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span id="themeLabel">深色</span></button></div>
   </div>
 </header>
+<div id="demoBanner" class="demo-banner" hidden role="status"><div><strong>演示模式 · 模拟数据</strong><span>不读取本机数据、不安装工具、不调用模型，也不会写入真实历史或用量。</span></div><div class="demo-actions"><button id="demoReplay" type="button">重播示例</button><button id="demoExit" type="button">退出演示</button></div></div>
 <div class="workbench"><aside class="activity-rail"><nav class="side-navigation" aria-label="功能导航"><button class="nav-link" type="button" data-page="overview" aria-controls="page-overview" aria-current="page" title="图谱" aria-label="图谱"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>图谱</span></button>
 <button class="nav-link" type="button" data-page="tasks" aria-controls="page-tasks" title="任务" aria-label="任务"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16"/><circle cx="18" cy="12" r="2"/></svg><span>任务</span></button>
+<button id="receiptAttention" class="nav-link receipt-attention" type="button" title="需要关注的任务" aria-label="需要关注的任务" hidden><b aria-hidden="true">!</b><small id="receiptAttentionCount" aria-hidden="true">0</small></button>
 <button class="nav-link" type="button" data-page="sessions" aria-controls="page-sessions" title="用量" aria-label="用量"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11m5 9V4m6 16v-6m5 6V8"/></svg><span>用量</span></button>
 <button class="nav-link" type="button" data-page="tools" aria-controls="page-tools" title="扩展" aria-label="扩展"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg><span>扩展</span></button>
 <button class="nav-link" type="button" data-page="diagnostics" aria-controls="page-diagnostics" title="日志" aria-label="日志"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h4"/></svg><span>日志</span></button>
@@ -73,7 +77,7 @@
        <p id="consumerSetupStatus" role="status" aria-live="polite" class="consumer-status">等待检查。</p>
       </section>
       <details id="receiptFlowPanel" class="disclosure receipt-flow-panel" hidden><summary id="receiptFlowSummary">任务回执</summary><div id="receiptFlowRows" class="receipt-flow-rows"></div><p class="muted receipt-flow-note">仅为本机编排器报告、已核对发送与接收回执的工具级关系；并未绑定进程 PID 或核实模型执行结果。与系统启动关系独立。</p></details>
-      <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="img" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong>等待工具运行</strong><p>启动 CLI 后，节点会自动出现。</p></div></div></div>
+      <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="img" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong id="emptyTitle">等待工具运行</strong><p id="emptyDescription">启动 CLI 后，节点会自动出现。</p><button type="button" id="emptyAction" hidden></button><button type="button" id="emptyDemo" class="welcome-link">体验演示</button></div></div></div>
       <div class="canvas-bottom"><details id="graphLegendDetails" class="disclosure"><summary>图例</summary><div class="legend"><span><i class="line solid"></i>已确认的启动关系</span><span><i class="line dashed"></i>暂未确认 / 已退出</span><span><i class="line flow"></i>新确认的启动关系（非任务传输）</span></div></details><span class="legend-help" id="scrollHint">自动适应 · 点击节点或连线查看证据</span></div>
     </section>
     <aside class="panel inspector"><details id="inspectorDetails" class="disclosure">
@@ -152,6 +156,12 @@
       <div id="cliHelpList" class="cli-help-list"><p class="muted">等待安装检查信息。</p></div><p class="caption">查找启动器不等于验证 CLI 可以运行。安装帮助不会替你安装、改系统配置、登录或执行模型任务。</p>
     </details>
   </section>
+  <section id="releasePanel" class="panel session-panel cli-help-panel">
+    <details><summary class="panel-head"><div><div class="section-kicker">CLI GRAPH / RELEASES</div><h2>版本与更新</h2><p>手动查询公开发行信息</p></div><span class="layout-badge">点击展开</span></summary>
+      <div class="release-check-box"><p id="releaseCurrent" class="muted">当前版本：未知</p><p class="caption">仅在点击检查后连接 CLI Graph 的官方 GitHub，不发送账号或本机采集信息，也不会下载或安装。预发行版可能不稳定。</p>
+      <div class="release-check-actions"><button id="releaseCheck" type="button">检查更新</button><a class="button-link" href="https://github.com/csunichg/CLI-Graph/releases" target="_blank" rel="noopener noreferrer">查看官方发行页</a></div><p id="releaseStatus" class="muted" role="status" aria-live="polite"></p></div>
+    </details>
+  </section>
   </section><section id="page-diagnostics" class="workbench-page" data-workbench-page="diagnostics" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / DIAGNOSTICS</div><h1 tabindex="-1">诊断日志</h1><p>筛选和导出本机脱敏诊断记录。</p></div><section class="panel session-panel diagnostics-panel">
     <details id="diagnosticsDetails" open><summary class="panel-head"><div><div class="section-kicker">DIAGNOSTICS</div><h2>诊断日志</h2><p id="logSummary">查看本地观察提示与错误原因</p></div><span class="layout-badge">点击展开</span></summary>
       <details id="diagnosticFilterDetails" class="disclosure"><summary class="subhead">更多筛选</summary><div class="task-toolbar" id="diagnosticFilters">
@@ -162,11 +172,17 @@
         <label>任务<select id="diagTask"><option value="all">全部</option><option value="unknown">未关联</option></select></label>
       </div></details>
       <div id="diagnosticList" class="diagnostic-list"><p class="muted">等待诊断信息</p></div>
-      <div class="log-actions"><span class="muted">仅导出上方脱敏事件，不包含路径、密钥或会话文本。</span><span id="diagActionStatus" aria-live="polite"></span><button id="clearDiagnostic" disabled>清空内存日志</button><button id="exportDiagnostic" disabled>导出筛选日志</button></div>
+      <div class="log-actions"><span class="muted">仅导出上方脱敏事件，不包含路径、密钥或会话文本。</span><span id="diagActionStatus" aria-live="polite"></span><button id="clearDiagnostic" disabled>清空内存日志</button><button id="exportDiagnostic" disabled>导出筛选日志</button><button id="problemReport" type="button">生成脱敏问题报告</button></div>
     </details>
   </section>
 </section></main></div>
 <footer><div class="footer-inner"><span>CLI Graph <i>·</i> 仅限 127.0.0.1 <i>·</i> 无模型调用 <i>·</i> 无原始日志导出</span><span id="lastSeen">–</span></div></footer>
+<dialog id="problemReportDialog" class="problem-report-dialog" aria-labelledby="problemReportHeading">
+ <div class="problem-report-header"><h2 id="problemReportHeading">脱敏问题报告预览</h2><button type="button" id="problemReportClose">关闭</button></div>
+ <p>只包含有限的版本、模块状态和诊断次数；不包含账号、密钥、路径、会话内容、进程/任务编号或 Token 用量。不会自动上传。</p>
+ <pre id="problemReportPreview" tabindex="0" aria-label="即将导出的完整报告"></pre>
+ <div class="problem-report-actions"><span class="muted">核对后可下载 JSON，或自行附到 GitHub Issue。</span><button type="button" id="problemReportDownload" disabled>保存报告</button></div>
+</dialog>
 <dialog id="monitorModeDialog" class="monitor-mode-dialog" aria-labelledby="monitorModeHeading">
   <div class="monitor-mode-heading"><h2 id="monitorModeHeading">监控范围</h2><button type="button" id="monitorModeClose" aria-label="关闭监控范围">关闭</button></div>
   <p id="monitorModeCurrent" class="muted"></p>

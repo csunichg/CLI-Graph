@@ -10,16 +10,16 @@ CLI Graph 是本地优先、默认只读的可视化工作台，展示 CLI 进�
 
 ## 开始使用
 
-**[下载 v0.5.4-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview)**，现已提供 Windows x64 与 Linux x64 便携桌面预览包。
+**[下载 v0.6.0-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.6.0-preview)**，Windows x64 与 Linux x64 便携桌面预发行版。
 
-| 平台 | 下载 | 解压后启动 |
-|---|---|---|
-| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Windows-x64-v0.5.4-preview.zip) | 双击 `CLI-Graph.exe` |
-| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
+| 平台 | 完整版（离线扩展齐全） | 精简版（按需下载扩展） | 解压后启动 |
+|---|---|---|---|
+| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Windows-x64-v0.6.0-preview.zip) | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Windows-x64-slim-v0.6.0-preview.zip) | 双击 `CLI-Graph.exe` |
+| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Linux-x64-v0.6.0-preview.tar.gz) | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Linux-x64-slim-v0.6.0-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
 
-请先对照 [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/SHA256SUMS.txt) 校验压缩包。运行环境与浏览器回退见[快速上手](docs/INSTALL.md)。默认观察不需要 AI 账户、API Key 或付费模型调用，也可自行[源码构建](SOURCE-BUILD.md)。
+对照 [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/SHA256SUMS.txt) 校验压缩包。运行环境与浏览器回退见[快速上手](docs/INSTALL.md)。无需 AI 账户、API Key 或付费调用即可打开工作台；也可自行[源码构建](SOURCE-BUILD.md)。
 
-Windows 便携包不捆绑存在已知依赖风险的 npm/npx/Corepack；工具安装提供官方指引，不影响本地监控和 DLC。
+Windows 便携包不捆绑 npm/npx/Corepack；工具安装提供官方指引，不影响本地监控和 DLC。
 
 ## 主要功能
 
@@ -40,13 +40,21 @@ Windows 便携包不捆绑存在已知依赖风险的 npm/npx/Corepack；工具�
 
 表格表示已实现的观察方式，不代表所有 CLI 版本与真实模型任务都兼容。历史私有测试中，控制器显式参与的 Kimi → MiniMax 真实任务链通过；Codex 模型调用超时、DSH 调用失败，仍待解决。详见[验收范围与限制](RELEASE-CANDIDATE.md)。
 
-**发行后的源码更新：** [PR #2](https://github.com/csunichg/CLI-Graph/pull/2) 已修复 Windows 下 DSH 0.3.0-rc.5 的进程识别问题，且在 `main` 完成不调用模型的验证。当前 v0.5.4-preview 下载包未替换，不包含此修复；DSH 模型连接失败仍是独立待解决问题。后续源码已增加独立厂商选择、记住首次引导、安全官方登录指引、可验证的按需进程/会话组件及精简候选包构建。请见[路线图](ROADMAP.md)与[下一预发行验收门槛](docs/preview-release-gate.md)；没有发布新的二进制包。
+**v0.6.0 更新：** 厂商独立选择、首次引导、安全官方登录指引、双平台完整版/精简版、按需 DLC、经回执确认的任务动画、准确的图谱空白提示及待处理任务优先展示。DSH 模型连接与 Codex 请求超时仍待独立验证。
 
 默认不读取本地会话、不保留历史、不调度或调用模型。缺失的 Token 信息仍为未知；进程关系并不等于任务传输。[隐私与证据边界](docs/PRIVACY.md)
 
 ## 参与开发
 
-在源码目录运行 `node scripts/verify-public.mjs` 可开启隔离环境中的基础验证。[源码构建](SOURCE-BUILD.md)包含固定上游版本及双平台原生验证命令。本次发行对应提交的[源码自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52480216809)与[全新打包自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52480216846)均通过。实际公开包也分别在 Windows 与 Ubuntu 24.04 WSLg 完成独立桌面测试；具体验收范围与限制见[验证记录](RELEASE-CANDIDATE.md)。
+开发源码已加入欢迎页的离线演示入口。示例进程、任务回执和 Token 均为模拟数据，不启动 CLI、不访问真实图谱 API，也不保存模拟事件；尚未包含在 v0.6.0-preview 下载包中。 开发版诊断页也提供脱敏问题报告预览，只导出有限的状态与诊断次数，不会自动发送。工具页可手动检查官方 GitHub 发行信息，不会自动下载或安装更新。欢迎页和工作台提供 EN/中文切换；原生系统对话框、结构化导出格式保持不变。
+
+<details><summary>查看开发版离线演示截图（模拟数据）</summary>
+
+![实际运行的工作台离线演示界面，数据为模拟示例](docs/images/offline-demo-preview.png)
+
+</details>
+
+在源码目录运行 `node scripts/verify-public.mjs` 可开启隔离环境中的基础验证。[源码构建](SOURCE-BUILD.md)包含固定上游版本及双平台原生验证命令。本次发行对应提交的[源码自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52563897303)与[全新打包自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52563897324)均通过。实际公开包也分别在 Windows 与 Ubuntu 24.04 WSLg 完成独立桌面测试；具体验收范围与限制见[验证记录](RELEASE-CANDIDATE.md)。
 
 [贡献指南](CONTRIBUTING.md) · [漏洞报告](SECURITY.md)
 
