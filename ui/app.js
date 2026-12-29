@@ -1,5 +1,6 @@
 'use strict';
 import {processView,graphLayout,routeEdgePaths,isFreshRelation,NW,NH} from '/process-view.mjs';
+import {authenticationGuide} from '/auth-guide.mjs';
 import {diagnosticView,diagnosticExport} from '/diagnostic-view.mjs';
 const $=id=>document.getElementById(id);
 const themeMedia=matchMedia('(prefers-color-scheme: dark)');
@@ -361,6 +362,12 @@ function observeNotifications(connectionLost=false){
  try{closeNotice();const notice=new Notification(count===1?'CLI Graph 状态提醒':'CLI Graph · '+count+' 项状态更新',{body,tag:'cli-graph-task-update'});activeNotice=notice;notice.onclick=()=>{try{locateNotification(target);}finally{closeNotice();}};}catch{$('notifyStatus').textContent='本机通知暂不可用，仍可在图谱查看记录。';}
 }
 const officialCliLinks={codex:'https://github.com/openai/codex#quickstart',dsh:'https://github.com/deepseek-ai/deepseek-harness','kimi-code':'https://www.kimi.com/code/docs/kimi-code-cli/guides/getting-started.html','minimax-code':'https://github.com/MiniMax-AI/minimax-code/blob/main/docs/installation.md'};
+function authHelp(id){
+ const g=authenticationGuide(id);if(!g)return null;
+ const box=elem('div',undefined,'auth-help');box.dataset.cli=id;
+ box.append(elem('small','账号配置：未核实','muted'),elem('p',g.account),elem('p',g.key),elem('p',g.check),elem('small','请只在官方 CLI 或官方页面填写密钥。CLI Graph 不读取、不保存、也不测试密钥。','muted'));
+ const link=elem('a','官方登录与密钥帮助','consumer-help');link.href=g.url;link.target='_blank';link.rel='noopener noreferrer';box.append(link);return box;
+}
 let previousCliHelpKey='';
 function renderCliHelp(){
  const holder=$('cliHelpList'),data=current?.cli_help,key=JSON.stringify([data,current?.module_catalog]);if(key===previousCliHelpKey)return;previousCliHelpKey=key;const expanded=new Set([...holder.querySelectorAll('.cli-advanced[open]')].map(n=>n.dataset.cli));holder.replaceChildren();
@@ -378,7 +385,7 @@ function renderCliHelp(){
   const download=elem('small','仅下载官方 npm 压缩包（不自动安装）','muted');const versionField=elem('input');versionField.placeholder='准确版本，如 1.2.3';versionField.setAttribute('aria-label','准确版本');versionField.maxLength=84;
   const copy=elem('button','复制下载命令');copy.type='button';const downloadStatus=elem('small','先在官方网站选择版本；确认后在 CLI Graph 目录终端运行。','caption');
   copy.addEventListener('click',async()=>{const v=versionField.value.trim();if(!/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,63})?$/.test(v)){downloadStatus.textContent='请输入官方提供的准确版本号。';return;}const cmd='node scripts/cli-download.mjs download '+c.id+' '+v+' --confirm';try{await navigator.clipboard.writeText(cmd);downloadStatus.textContent='已复制。运行命令前请确认版本与下载操作；不会安装。';}catch{downloadStatus.textContent=cmd;}});
-  const line=elem('div',undefined,'cli-download-line');line.append(versionField,copy);advanced.append(download,line,downloadStatus);card.append(advanced);holder.append(card);
+  const line=elem('div',undefined,'cli-download-line');line.append(versionField,copy);advanced.append(download,line,downloadStatus);card.append(advanced);const auth=authHelp(c.id);if(auth){const disclosure=elem('details',undefined,'disclosure cli-auth');disclosure.append(elem('summary','账号与密钥'),auth);card.append(disclosure);}holder.append(card);
  }
 }
 const receiptNames={...names,'local-controller':'本机编排器','local-worker':'本机工作进程'};
@@ -555,18 +562,18 @@ function renderConsumer(){
  const status=consumerLocalMessage||(!c.started?'开始使用后可选择工具。':c.preference_state==='unavailable'?'无法安全读取或保存本地选择，本次仍可使用。':c.preference_state==='remembered'&&current.monitor_control?.paused?'已恢复上次工具选择。点击继续监控后才开始观察。':'');
  $('consumerSetupStatus').textContent=status+(job?' '+(names[job.id]||job.id)+' '+job.version+' · '+(consumerState[job.state]||'状态未知')+(job.error?'。'+consumerError(job.error):'')+(job.observation_note?'。CLI 安装记录已保存；观测模块需另行启用。':''):'');
  renderInstallGuidance(c,job,busy);
- const key=JSON.stringify([c.entries,current.module_catalog,current.monitor_mode?.choices,busy,c.started,c.installation_mode,job?.id,job?.state]);
+ const key=JSON.stringify([c.entries,current.module_catalog,current.monitor_mode?.choices,current.monitor_control?.paused,current.monitor_control?.running,busy,c.started,c.installation_mode,job?.id,job?.state]);
  if(key===consumerKey)return;consumerKey=key;
  const holder=$('consumerToolCards'),expanded=new Set([...holder.querySelectorAll('.consumer-tool-detail[open]')].map(n=>n.dataset.cli));holder.replaceChildren();
  for(const item of c.entries||[]){
   const id=item.id;if(!Object.hasOwn(names,id))continue;
-  const enabled=current.module_catalog?.find(m=>m.id===id)?.enabled??current.monitor_mode?.choices?.find(m=>m.id===id)?.process_enabled??(id==='codex'),found=item.launcher_status==='launcher_found_version_unverified',installed=item.installed?.[0];
+  const enabled=current.monitor_mode?.choices?.find(m=>m.id===id)?.process_enabled??current.module_catalog?.find(m=>m.id===id)?.enabled??(id==='codex'),found=item.launcher_status==='launcher_found_version_unverified',installed=item.installed?.[0];
   const card=elem('div',undefined,'consumer-tool-card'+(found||installed?' available':' missing'));
   const main=elem('div',undefined,'consumer-tool-main'),title=elem('div',undefined,'consumer-tool-title');title.append(elem('i',undefined,'tool-indicator '+id),elem('strong',names[id]));main.append(title);
   const short=elem('span',found?'已检测 · 未核实版本':installed?'本地安装':'未检测','consumer-tool-state');main.append(short);if((found||installed)&&!enabled&&item.module==='not_available_or_unsafe')short.textContent+=' · 观察不可用';card.append(main);
   const actions=elem('div',undefined,'consumer-tool-actions');
-  const detail=elem('details',undefined,'consumer-tool-detail disclosure');detail.dataset.cli=id;detail.open=expanded.has(id);detail.append(elem('summary','详情'));
-  const info=elem('div',undefined,'consumer-tool-info');info.append(elem('small',found?'检测到启动器 · 版本未核实':installed?'本地安装 '+installed.version:'未检测到可用启动器，不代表未安装。刚安装的工具可能需要重新打开 CLI Graph 才能找到；也可查看官方帮助。','muted'),elem('small',enabled?'进程观察已开启':'进程观察未开启','muted'));
+  const detail=elem('details',undefined,'consumer-tool-detail disclosure');detail.dataset.cli=id;detail.open=expanded.has(id);detail.append(elem('summary','详情 · 账号设置'));
+  const info=elem('div',undefined,'consumer-tool-info');info.append(elem('small',found?'检测到启动器 · 版本未核实':installed?'本地安装 '+installed.version:'未检测到可用启动器，不代表未安装。刚安装的工具可能需要重新打开 CLI Graph 才能找到；也可查看官方帮助。','muted'),elem('small',enabled?'观测组件：已选中':'观测组件：未启用','muted'),elem('small',enabled&&current.monitor_control?.running&&!current.monitor_control?.paused?'监控：正在运行':current.monitor_control?.paused?'监控：已暂停':'监控：未运行','muted'));
   function add(label,action,version=null,primary=false){const b=elem('button',label,primary?'consumer-install-button':undefined);b.type='button';b.disabled=busy||!c.started;b.addEventListener('click',()=>consumerAction(action,id,version));actions.append(b);}
   if(!found&&!installed){
    if(c.installation_mode==='official_help_only'){const a=elem('a','官方安装','button-link consumer-install-button');a.href=officialCliLinks[id];a.target='_blank';a.rel='noopener noreferrer';actions.append(a);info.append(elem('small','此便携版未内置 npm；请通过官方说明安装，随后返回重新检测。','muted'));}
@@ -576,12 +583,14 @@ function renderConsumer(){
   if(!enabled&&['builtin','bundled_available','installed_disabled'].includes(item.module))add('启用观察','enable');
   if(!enabled&&item.module==='not_available_or_unsafe')info.append(elem('small','此版本未包含独立观测模块','muted'));
   const url=officialCliLinks[id];if(url){const a=elem('a','官方帮助','consumer-help');a.href=url;a.target='_blank';a.rel='noopener noreferrer';info.append(a);}
-  detail.append(info);if(actions.children.length)card.append(actions);card.append(detail);holder.append(card);
+  const auth=authHelp(id);if(auth)info.append(auth);detail.append(info);if(actions.children.length)card.append(actions);card.append(detail);holder.append(card);
  }
 }
 $('consumerWelcome').addEventListener('cancel',e=>e.preventDefault());
 function guideChoices(){return [...$('consumerGuideChoices').querySelectorAll('input:checked')].map(input=>input.value);}
-function syncGuideButton(){const n=guideChoices().length;const b=$('consumerGuideStart');b.replaceChildren(document.createTextNode(n?'开始观察 '+n+' 个工具':'进入工作台'),elem('span','→'));}
+function syncGuideButton(){const ids=guideChoices(),n=ids.length;const b=$('consumerGuideStart');b.replaceChildren(document.createTextNode(n?'开始观察 '+n+' 个工具':'进入工作台'),elem('span','→'));
+ const details=$('consumerGuideAuth'),holder=$('consumerGuideAuthList');details.hidden=n===0;holder.replaceChildren();for(const id of ids){const help=authHelp(id);if(help){const title=elem('strong',names[id]);holder.append(title,help);}}
+}
 function openGuide(){
  const c=current?.consumer,holder=$('consumerGuideChoices');if(!c?.guide_supported)return false;
  holder.replaceChildren();for(const item of c.entries||[]){if(!Object.hasOwn(names,item.id))continue;

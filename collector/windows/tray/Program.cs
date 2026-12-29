@@ -44,7 +44,7 @@ internal static class Program
 }
 internal sealed class GraphChild:IDisposable
 {
- private readonly Process child;private readonly HttpClient http=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(3)};
+ private readonly Process child;private readonly HttpClient http=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false}){Timeout=System.Threading.Timeout.InfiniteTimeSpan};
  private readonly TaskCompletionSource<Uri> ready=new(TaskCreationOptions.RunContinuationsAsynchronously);
  private bool disposed,closing;
  internal GraphChild(IEnumerable<string> options)
@@ -74,8 +74,11 @@ internal sealed class GraphChild:IDisposable
   using var req=new HttpRequestMessage(post?HttpMethod.Post:HttpMethod.Get,origin+route);
   req.Headers.TryAddWithoutValidation("X-Graph-Token",uri.Fragment[1..]);
   if(post){req.Headers.TryAddWithoutValidation("Origin",origin);req.Content=new ByteArrayContent([]);}
-  using var res=await http.SendAsync(req);res.EnsureSuccessStatusCode();
-  return JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync());
+  // Resume reconstructs the collector, including a bounded Windows boot-time query (up to 5s).
+  // Keep ordinary state/control calls short; wait for the same resume request, never retry it.
+  using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(route=="/api/monitor/resume"?12:3));
+  using var res=await http.SendAsync(req,deadline.Token);res.EnsureSuccessStatusCode();
+  return JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync(deadline.Token));
  }
  internal async Task<(bool paused,int generation)> State()
  {

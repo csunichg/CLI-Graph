@@ -11,7 +11,7 @@ sys.path.insert(0,str(ROOT/"collector/linux/tray"))
 from runtime_check import assess, guidance, version_at_least
 from lifecycle import TrayLifetime
 from graph_control import GraphController
-from desktop import navigation, public_error
+from desktop import navigation, public_error, before_start, HELP
 from install_shortcut import text
 
 class LinuxRecovery(unittest.TestCase):
@@ -53,6 +53,23 @@ class LinuxRecovery(unittest.TestCase):
         self.assertEqual(navigation(o,o+"/"),"local")
         self.assertEqual(navigation(o,o+"/api/graph"),"deny")
         self.assertEqual(navigation(o,"https://evil.example",True,True),"deny")
+    def test_paused_remembered_scope_and_strict_navigation(self):
+        snapshot={"consumer":{"started":True,"preference_state":"remembered","guide":{"selected":["codex"],"enabled":["codex"],"unavailable":[]}},
+                  "monitor_control":{"paused":True,"running":False,"generation":0},
+                  "monitor_mode":{"mode":"basic"},"session_feed":{"health":"disabled"},
+                  "process_streams":[],"history_retention":{"enabled":False},"task_receipts":{"state":"disabled"}}
+        with patch("desktop.get_graph",return_value=snapshot):
+            before_start(None)
+            snapshot["monitor_control"]["generation"]=1
+            with self.assertRaisesRegex(RuntimeError,"GRAPH_CONSENT_BOUNDARY_INVALID"): before_start(None)
+            snapshot["monitor_control"]["generation"]=0
+            snapshot["consumer"]["preference_state"]="saved"
+            with self.assertRaisesRegex(RuntimeError,"GRAPH_CONSENT_BOUNDARY_INVALID"): before_start(None)
+        o="http://127.0.0.1:12345"
+        for url in HELP:
+            self.assertEqual(navigation(o,url,True,True),"help")
+            self.assertEqual(navigation(o,url,True,False),"deny")
+            self.assertEqual(navigation(o,url+"?unexpected=1",True,True),"deny")
     def test_own_graph_errors_no_raw_message(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);(p/"graph").mkdir();(p/"graph/core-server.mjs").write_text("")
