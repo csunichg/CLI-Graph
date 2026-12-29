@@ -40,6 +40,8 @@ jobs:
           export CLI_GRAPH_TEST_BROWSER="$(command -v google-chrome || command -v chromium)"
           test -x "$CLI_GRAPH_TEST_BROWSER"
           node tests/guided-onboarding-browser-smoke.mjs
+          node tests/layout-browser-smoke.mjs
+          node tests/graph-performance-browser.mjs
   windows:
     name: Windows Server 2025 / x64
     runs-on: windows-2025
@@ -75,3 +77,8 @@ jobs:
           if (-not (Test-Path -LiteralPath $edge)) { throw 'Hosted Edge not found' }
           $env:CLI_GRAPH_TEST_BROWSER = $edge
           node tests/guided-onboarding-browser-smoke.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/layout-browser-smoke.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/graph-performance-browser.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
