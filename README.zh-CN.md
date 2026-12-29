@@ -10,9 +10,16 @@ CLI Graph 是本地优先、默认只读的可视化工作台，展示 CLI 进�
 
 ## 开始使用
 
-**当前是源码预览版，尚无公开安装包。** 后续下载请查看 [Releases](https://github.com/csunichg/CLI-Graph/releases)。 Windows x64 和 Linux x64 用户可按[简明构建说明](SOURCE-BUILD.md)运行基础进程观察工作台。构建和基础测试不需要 AI 账户、API Key 或付费模型调用。
+**[下载 v0.5.4-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview)**，现已提供 Windows x64 与 Linux x64 便携桌面预览包。
 
-独立桌面发行包仍待发布；过去私有候选包的实机测试不等于公开发行包验收。Windows 便携候选包不捆绑存在已知依赖风险的 npm/npx/Corepack；工具安装提供官方指引，不影响本地监控和 DLC。
+| 平台 | 下载 | 解压后启动 |
+|---|---|---|
+| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Windows-x64-v0.5.4-preview.zip) | 双击 `CLI-Graph.exe` |
+| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
+
+请先对照 [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/SHA256SUMS.txt) 校验压缩包。运行环境与浏览器回退见[快速上手](docs/INSTALL.md)。默认观察不需要 AI 账户、API Key 或付费模型调用，也可自行[源码构建](SOURCE-BUILD.md)。
+
+Windows 便携包不捆绑存在已知依赖风险的 npm/npx/Corepack；工具安装提供官方指引，不影响本地监控和 DLC。
 
 ## 主要功能
 
@@ -37,7 +44,7 @@ CLI Graph 是本地优先、默认只读的可视化工作台，展示 CLI 进�
 
 ## 参与开发
 
-在源码目录运行 `node scripts/verify-public.mjs` 可开启隔离环境中的基础验证。[源码构建](SOURCE-BUILD.md)包含固定上游版本及双平台原生验证命令。如有公开 CI 运行记录，可从 [GitHub Actions](https://github.com/csunichg/CLI-Graph/actions) 独立检查。历史验收单独记录，不等同于当前 CI 或公开安装包测试已通过。
+在源码目录运行 `node scripts/verify-public.mjs` 可开启隔离环境中的基础验证。[源码构建](SOURCE-BUILD.md)包含固定上游版本及双平台原生验证命令。本次发行对应提交的[源码自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52480216809)与[全新打包自动验证](https://github.com/csunichg/CLI-Graph/actions/runs/52480216846)均通过。实际公开包也分别在 Windows 与 Ubuntu 24.04 WSLg 完成独立桌面测试；具体验收范围与限制见[验证记录](RELEASE-CANDIDATE.md)。
 
 [贡献指南](CONTRIBUTING.md) · [漏洞报告](SECURITY.md)
 

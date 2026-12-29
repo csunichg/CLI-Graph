@@ -1,6 +1,6 @@
 # Build from source / 源码构建
 
-This is the current **process-only developer quick start**. It uses the public source and pinned upstream code, not an earlier private package. No vendor CLI, model invocation, API key, session files, browser automation or package manager dependencies are required for the baseline build and tests.
+For an existing prebuilt desktop package, see [v0.5.4-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview) and the [getting started guide](docs/INSTALL.md). This page is the **process-only developer quick start**. It uses the public source and pinned upstream code, not an earlier private package. No vendor CLI, model invocation, API key, session files, browser automation or package manager dependencies are required for the baseline build and tests.
 
 For a session-capable native release package, the toolchains and checks are more extensive (see [advanced development and release packaging](#advanced-development-and-release-packaging)).
 
@@ -78,7 +78,7 @@ The verifier isolates a temporary home and uses public/synthetic fixtures, not a
 | Linux native | `node tests/modular-native-smoke.mjs` |
 | Windows native | `dotnet build/modular-windows-probe/ModularWindowsProbe.dll --self-test`, `node tests/windows-modular-native-smoke.mjs` |
 
-The [verification workflow](.github/workflows/verify.yml) builds and runs the model-free checks on Ubuntu 24.04 and Windows Server 2025. The separate [clean package verification workflow](.github/workflows/package-verify.yml) attempts full fresh package assembly and Linux public-fixture checks; its Windows runner is build-only and does not substitute for the real desktop acceptance test. Neither workflow automatically publishes binary assets. Consult the public [Actions run logs](https://github.com/csunichg/CLI-Graph/actions) for actual results, recording the exact commit and run rather than quoting an earlier private test count.
+The [verification workflow](.github/workflows/verify.yml) builds and runs the model-free checks on Ubuntu 24.04 and Windows Server 2025. The separate [clean package verification workflow](.github/workflows/package-verify.yml) attempts full fresh package assembly and Linux public-fixture checks; its Windows runner is build-only and does not substitute for the real desktop acceptance test. Neither workflow automatically publishes binary assets. At the v0.5.4-preview release commit, both [source verification](https://github.com/csunichg/CLI-Graph/actions/runs/52480216809) and [clean package verification](https://github.com/csunichg/CLI-Graph/actions/runs/52480216846) completed successfully. Consult the public [Actions run logs](https://github.com/csunichg/CLI-Graph/actions) for other commits, recording the exact commit and run.
 
 These checks exercise the JavaScript tests, controlled timer processes and local native collectors; the Linux recovery check is headless. They do not prove support for every real vendor session format, desktop environment or model task.
 
@@ -114,7 +114,7 @@ If GitHub is unreachable, supply `-UpstreamRepo` with an independently checked l
 
 The Windows portable package contains the Node executable and original notices, but does not redistribute npm/npx/Corepack while known issues in their dependency closure are unresolved. Its tool picker links official installation instructions; ordinary graph observations and bundled DLCs do not need npm.
 
-The target outputs are a candidate ZIP and `build-evidence.json` in the new output directory. The default path exercises the desktop smoke test on a separate extracted copy; `-BuildOnly` deliberately skips final native desktop acceptance. This packaging path requires separate native Windows validation and the exact artifact's dependency/redistribution review; we do not claim a public Windows installer or fresh desktop acceptance before those checks actually pass.
+The target outputs are a candidate ZIP and `build-evidence.json` in the new output directory. The default path exercises the desktop smoke test on a separate extracted copy; `-BuildOnly` deliberately skips final native desktop acceptance. The released v0.5.4-preview ZIP passed separate native Windows acceptance and exact-artifact review. A different build still needs its own native Windows validation and dependency/redistribution review before publication. See [validation scope](RELEASE-CANDIDATE.md).
 
 ### Developer reference
 

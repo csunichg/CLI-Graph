@@ -1,13 +1,17 @@
 # Roadmap
 
-The first public milestone is the MIT-licensed source preview. CLI Graph remains a local-first observer, not a model gateway or scheduler.
+The MIT-licensed source preview has advanced to a [public v0.5.4-preview desktop release](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview). CLI Graph remains a local-first observer, not a model gateway or scheduler.
+
+## Completed in v0.5.4-preview
+
+- [x] Reproducible model-free checks and native builds on Windows x64 and Ubuntu x64 ([source CI](https://github.com/csunichg/CLI-Graph/actions/runs/52480216809)).
+- [x] Clean binary build and packaging ([package CI](https://github.com/csunichg/CLI-Graph/actions/runs/52480216846)), dependency/license review, SHA256 verification and separate exact-package desktop tests.
+- [x] Public Release assets and simplified download/quick-start instructions.
 
 ## Current priorities
 
-- [ ] Reproducible model-free checks and native builds on Windows x64 and Ubuntu x64.
-- [ ] Clean binary build and packaging with dependency/license review, SHA256 verification and exact package acceptance; publish approved Release assets.
-- [ ] Simplified download, quick-start and compatibility guidance.
 - [ ] Resolve the separate Codex timeout and DSH failure in bounded live-model tests; no automatic model retries.
+- [ ] Expand compatibility testing beyond the verified Windows and Ubuntu 24.04 WSLg preview environments.
 
 ## Follow-up
 

@@ -10,9 +10,14 @@ CLI Graph is a local-first, read-only-by-default workbench for observing coding 
 
 ## Get started
 
-**Source preview — no public installer is available yet.** Check [Releases](https://github.com/csunichg/CLI-Graph/releases) for future downloads. On Windows x64 and Linux x64, build the process-only workbench using the [short source-build guide](SOURCE-BUILD.md). You do not need an AI account, API key, or paid model call to run this build or its baseline tests.
+**[Download v0.5.4-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview)** — portable desktop packages for Windows x64 and Linux x64.
 
-Packaged desktop editions are planned; earlier private device tests are not publicly downloadable release artifacts.
+| Platform | Download | Launch after extraction |
+|---|---|---|
+| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Windows-x64-v0.5.4-preview.zip) | `CLI-Graph.exe` |
+| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
+
+Verify the archive against [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/SHA256SUMS.txt). See [Getting started](docs/INSTALL.md) for runtime requirements and browser fallback. No AI account, API key or paid model call is needed for passive observation. You can also [build from source](SOURCE-BUILD.md).
 
 ## Features
 
@@ -37,7 +42,7 @@ The workbench does not schedule or call models in passive mode. It does not read
 
 ## Development and reproducibility
 
-Run `node scripts/verify-public.mjs` for the isolated model-free baseline. Follow [SOURCE-BUILD.md](SOURCE-BUILD.md) for native build and verification. The public [Actions page](https://github.com/csunichg/CLI-Graph/actions) provides independently inspectable workflow results when runs are available. Historical engineering acceptance is described separately; it is not an assertion that a fresh CI build or public installer passed.
+Run `node scripts/verify-public.mjs` for the isolated model-free baseline. Follow [SOURCE-BUILD.md](SOURCE-BUILD.md) for native build and verification. The release commit passed [source verification](https://github.com/csunichg/CLI-Graph/actions/runs/52480216809) and [clean package verification](https://github.com/csunichg/CLI-Graph/actions/runs/52480216846) on GitHub Actions. The published packages were separately exercised on native Windows and Ubuntu 24.04 WSLg; see [validation scope](RELEASE-CANDIDATE.md) for the exact evidence and remaining limitations.
 
 [Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)
 

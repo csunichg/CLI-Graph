@@ -2,7 +2,24 @@
 
 ## Download status
 
-CLI Graph is a source preview. Public prebuilt installers or portable ZIP/tar packages are not available yet; check [Releases](https://github.com/csunichg/CLI-Graph/releases) for future downloads and see the [release status](../RELEASE-CANDIDATE.md). To try the basic read-only process observer today, [build from source](../SOURCE-BUILD.md) on Windows x64 or Linux x64 and use the matching launch command.
+Download the [v0.5.4-preview release](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview) for your platform, verify the archive against [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/SHA256SUMS.txt) and extract the entire package to a writable folder.
+
+### Windows x64
+
+1. Download [the portable ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Windows-x64-v0.5.4-preview.zip).
+2. In PowerShell, run `Get-FileHash ./CLI-Graph-Windows-x64-v0.5.4-preview.zip -Algorithm SHA256` and compare the hash with SHA256SUMS.txt.
+3. Extract the ZIP and double-click `CLI-Graph.exe` in the extracted package. Node and .NET runtimes are bundled; the native desktop uses the system Microsoft Edge WebView2 Runtime. If WebView2 is unavailable, use `Start-Portable-Easy.cmd` as the browser fallback or the official runtime instructions. npm/npx/Corepack are not bundled; ordinary local monitoring and included observation extensions do not require them.
+
+### Linux x64
+
+1. Download [the desktop tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz).
+2. Run `sha256sum CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz` and compare the hash with SHA256SUMS.txt.
+3. Extract the archive, enter `CLI-Graph-Linux-x64-v0.5.4-preview/`, and run `sha256sum -c SHA256SUMS.txt` to check its immutable files.
+4. Run `./Start-Desktop-Linux.sh --check` for local preflight, then `./Start-Desktop-Linux.sh`. The native GUI needs Node 22+, Python 3, GTK3/WebKitGTK 4.1 and compatible system runtime libraries; the actual package was tested under Ubuntu 24.04 WSLg. If native display requirements are missing, use `./Start-Web-Linux.sh` as the browser fallback.
+
+The release contains the exact tested candidate bytes, so the included Windows `PORTABLE-README.txt` and Linux `README-FIRST.txt` retain earlier private-candidate wording (including the Windows internal v0.5.3 header). The public release tag and published archive checksums identify this release. Do not modify or repackage the archive solely to change those labels.
+
+These are preview packages, not fully verified on every supported OS/runtime combination. See [validation scope](../RELEASE-CANDIDATE.md) or [build from source](../SOURCE-BUILD.md) if preferred.
 
 An AI account, API key or vendor CLI installation is not required to open the graph.
 
@@ -29,4 +46,4 @@ For historical private native desktop/package paths, dependency tests and manual
 
 ## 中文
 
-当前还没有公开安装包，请按[源码构建](../SOURCE-BUILD.md)运行基础版本。点击“开始使用”后，只观察本地进程；默认不读取会话、不保留历史、不调用模型。其他 CLI 可通过对应扩展接入。仅在会话功能可用且你明确同意时开启任务/Token 信息。关闭浏览器并不会停止 Graph 服务；请退出自己的启动终端或控制器。遇到错误时不要删厂商账户或全局运行环境，按可核验的兼容性说明排查。
+从[v0.5.4-preview 发行页](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview)下载对应平台的压缩包并核对 SHA256，完整解压。Windows 双击 `CLI-Graph.exe`；Linux 进入解压目录，先运行 `./Start-Desktop-Linux.sh --check`，再运行 `./Start-Desktop-Linux.sh`。为保留准确测试过的包字节，包内部分说明仍有旧版候选标签（Windows 内部 v0.5.3）；请以公开发行标签和校验值为准。也可按[源码构建](../SOURCE-BUILD.md)运行基础版本。点击“开始使用”后，只观察本地进程；默认不读取会话、不保留历史、不调用模型。其他 CLI 可通过对应扩展接入。仅在会话功能可用且你明确同意时开启任务/Token 信息。关闭浏览器并不会停止 Graph 服务；请退出自己的启动终端或控制器。遇到错误时不要删厂商账户或全局运行环境，按可核验的兼容性说明排查。
