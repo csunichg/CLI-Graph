@@ -1,5 +1,6 @@
 'use strict';
 import {processView,graphLayout,routeEdgePaths,isFreshRelation,NW,NH} from '/process-view.mjs';
+import {usageCoverage} from '/usage-coverage.mjs';
 import {receiptFlowView} from '/receipt-flow.mjs';
 import {authenticationGuide} from '/auth-guide.mjs';
 import {diagnosticView,diagnosticExport} from '/diagnostic-view.mjs';
@@ -122,10 +123,13 @@ function renderSessions(){
 }
 let exportable=[];
 const number=x=>Number.isSafeInteger(x)&&x>=0?new Intl.NumberFormat('zh-CN').format(x):'未知';
+let usageDetailKey='';
+const coverageLabels={input:'输入',output:'输出',cache_read:'缓存读取',cache_write:'缓存写入',reasoning:'推理'};
+function coverageBrief(g){const v=usageCoverage(g);return v&&v.records>0?'输入输出均有记录 '+number(v.both)+'/'+number(v.records)+' · 仅一侧 '+number(v.one)+' · 两侧未提供 '+number(v.neither):null;}
 function renderUsageDetails(u){
  if(!$('usageDetails').open)return;
- const rows=$('usageDetailRows');rows.replaceChildren();const hint=$('usageGroupHint'),group=$('usageGroup').value;
- if(!u||!['observed_partial','stale'].includes(u.state)){hint.textContent='未接入可核验的用量信息';rows.append(elem('p','暂无明细。','muted'));return;}
+ const rows=$('usageDetailRows'),openGroups=new Set([...rows.querySelectorAll('details[data-coverage-key][open]')].map(x=>x.dataset.coverageKey));const hint=$('usageGroupHint'),group=$('usageGroup').value;
+ if(!u||!['observed_partial','stale'].includes(u.state)){usageDetailKey='';rows.replaceChildren();hint.textContent='未接入可核验的用量信息';rows.append(elem('p','暂无明细。','muted'));return;}
  let groups,unknown=null,titleForGroup;
  if(group==='task'){groups=u.by_task;unknown=u.unattributed_task;hint.textContent='仅有明确响应与任务 ID 的用量可以关联。';titleForGroup=k=>{const [h,,t]=k.split(':');return (names[h]||'工具')+' · 任务 #'+anon(t);};}
  else if(group==='workspace'){groups=u.by_current_workspace;unknown=u.unattributed_current_workspace;hint.textContent='按当前会话工作区归组，不是历史项目计费。';titleForGroup=projectLabel;}
@@ -136,7 +140,14 @@ function renderUsageDetails(u){
  if(u.state==='stale')hint.textContent+=' 已断开，显示上次记录。';
  if(u.truncated)hint.textContent+=' 已达到记录上限。';
  const safe=(Array.isArray(groups)?groups:[]).filter(g=>typeof g?.key==='string'&&g.key.length<=200&&Number.isSafeInteger(g.records)&&(g.records>0||group==='time'&&g.records===0));
- function add(g,title){const box=elem('div',undefined,'usage-detail-card');box.append(elem('strong',title),elem('span',number(g.known_token_sum)+' Token · '+number(g.records)+' 条记录','usage-detail-total'),elem('small','输入 '+number(g.counts?.input)+' · 输出 '+number(g.counts?.output)),elem('small','缓存读取 '+number(g.counts?.cache_read)+' · 缓存写入 '+number(g.counts?.cache_write)+' · 推理 '+number(g.counts?.reasoning)));rows.append(box);}
+ const key=JSON.stringify([group,hint.textContent,safe.slice(0,60).map(g=>[titleForGroup(g.key),g]),safe.length,unknown]);if(key===usageDetailKey)return;usageDetailKey=key;rows.replaceChildren();
+ function add(g,title){
+  const box=elem('div',undefined,'usage-detail-card');box.append(elem('strong',title),elem('span',number(g.known_token_sum)+' Token（可见部分） · '+number(g.records)+' 条记录','usage-detail-total'),elem('small','输入 '+number(g.counts?.input)+' · 输出 '+number(g.counts?.output)),elem('small','缓存读取 '+number(g.counts?.cache_read)+' · 缓存写入 '+number(g.counts?.cache_write)+' · 推理 '+number(g.counts?.reasoning)));
+  const c=usageCoverage(g),brief=coverageBrief(g);if(brief&&c){const details=elem('details',undefined,'disclosure usage-coverage-details');details.dataset.coverageKey=group+':'+(g.key||'ungrouped');details.open=openGroups.has(details.dataset.coverageKey);details.append(elem('summary',brief),elem('small','仅统计已观察的响应；上游未区分真实零值与缺失。不是完整账单。','muted'));
+   for(const f of c.fields)details.append(elem('small',coverageLabels[f.id]+'：'+number(f.reported)+' 条有数值，'+number(f.unreported)+' 条未提供'));
+   box.append(details);
+  }rows.append(box);
+ }
  for(const g of safe.slice(0,60))add(g,titleForGroup(g.key));
  if(unknown?.records>0)add(unknown,group==='workspace'?'未分组或多个工作区':'无法对应任务');
  if(safe.length>60)rows.append(elem('p','仅显示前 60 组；总计仍包含全部已观察记录。','muted'));
@@ -148,7 +159,8 @@ function renderTelemetry(){
  const u=current?.usage_summary;renderUsageDetails(u);
  $('usageTotal').textContent=Number.isSafeInteger(u?.known_token_sum)&&u.known_token_sum>=0?number(u.known_token_sum):'未统计';
  $('usageFreshness').hidden=u?.state!=='stale';$('usageNote').textContent=u?.state==='stale'?'上次观察的部分数据（已断开）':u?.state==='observed_partial'?'已核实的部分用量，不是额度':'未接入可核验的用量源';
- if(u?.counts&&u.state!=='unknown')$('usageTotal').title='输入 '+number(u.counts.input)+' · 输出 '+number(u.counts.output)+' · 缓存读取 '+number(u.counts.cache_read)+'（缓存不额外计入总量）';else $('usageTotal').removeAttribute('title');
+ if(u?.counts&&u.state!=='unknown')$('usageTotal').title='输入 '+number(u.counts.input)+' · 输出 '+number(u.counts.output)+' · 缓存读取 '+number(u.counts.cache_read)+'（缓存不额外计入总量）'+(coverageBrief(u)?' · '+coverageBrief(u):'');else $('usageTotal').removeAttribute('title');
+ const coverage=coverageBrief(u);if(coverage)$('usageNote').textContent+=' · '+coverage;
  renderDiagnostic();
 }
 const diagLevels={info:'提示',warning:'警告',error:'错误'};

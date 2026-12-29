@@ -161,3 +161,7 @@ Linux takes `SHA256SUMS.txt`; Windows takes `PORTABLE-SHA256SUMS.txt`. The scrip
 ## Actor-level task receipt relationships
 
 For an explicitly receipt-enabled professional launch, the graph overview includes a compact actor-level **任务回执** section only if the local orchestrator reports tasks. Unmatched dispatch is counted without a directed flow edge; complete matching dispatch/accept sequences are grouped by reporting actors, with recent reception/return animation and a link into the existing task receipt timeline. Pause, replay or disconnect suppress animation. This does not attach a task to any PID, infer task transmission from OS ancestry, authenticate two independent remote actors, or verify model execution. No payload text is retained.
+
+## Observed Token counter coverage
+
+Every aggregate of unique observed response records includes counter coverage: counts that report a positive value versus unreported/indistinguishable zero, and records with both, one or neither input/output number. The folded usage detail view communicates what is missing and never represents absent source data as zero or as a complete account bill; cached/reasoning subcounts are not added to the total. Existing anonymous grouping, time windows and stale-state behavior stay intact. Old captures without coverage show no coverage claim.
