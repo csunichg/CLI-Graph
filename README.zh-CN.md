@@ -12,7 +12,7 @@ CLI Graph 是本地优先、默认只读的可视化工作台，展示 CLI 进�
 
 **当前是源码预览版，尚无公开安装包。** 后续下载请查看 [Releases](https://github.com/csunichg/CLI-Graph/releases)。 Windows x64 和 Linux x64 用户可按[简明构建说明](SOURCE-BUILD.md)运行基础进程观察工作台。构建和基础测试不需要 AI 账户、API Key 或付费模型调用。
 
-独立桌面发行包仍待发布；过去私有候选包的实机测试不等于公开发行包验收。
+独立桌面发行包仍待发布；过去私有候选包的实机测试不等于公开发行包验收。Windows 便携候选包不捆绑存在已知依赖风险的 npm/npx/Corepack；工具安装提供官方指引，不影响本地监控和 DLC。
 
 ## 主要功能
 

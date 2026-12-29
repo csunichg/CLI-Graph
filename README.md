@@ -20,7 +20,7 @@ Packaged desktop editions are planned; earlier private device tests are not publ
 - Task lifecycle evidence from participating controllers; visible unknown states rather than guessed relationships.
 - Optional, explicitly scoped session and token metadata, local history and diagnostic summaries.
 - Built-in Codex process detection and independently installable DSH/DeepSeek, Kimi Code and MiniMax Code observation modules.
-- Local setup help, pause/resume, and native desktop shells with browser fallback.
+- Local setup help, pause/resume, and native desktop shells with browser fallback. Windows portable candidates use official installation guidance rather than bundling npm with known vulnerable dependencies.
 
 ## Compatibility
 

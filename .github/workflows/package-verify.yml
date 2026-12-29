@@ -1,7 +1,7 @@
 name: Clean package verification
 on:
   push:
-    branches: [main, 'release/**']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -89,5 +89,7 @@ jobs:
           $out = Join-Path $env:RUNNER_TEMP 'cli-graph-windows-candidate'
           & .\scripts\build-windows-candidate.ps1 -OutputWork $out -RuntimeDir $dir -WebView2Package (Join-Path $dir 'microsoft.web.webview2.1.0.3650.58.nupkg') -ZstdSharpPackage (Join-Path $dir 'zstdsharp.port.0.8.8.nupkg') -BuildOnly
           Get-Content (Join-Path $out 'build-evidence.json')
+          python tests/windows-portable-node-only.py (Join-Path $out 'CLI-Graph-Windows-x64-candidate.zip') (Join-Path $dir 'node-v24.24.0-win-x64.zip')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # The headless runner verifies package assembly, not a real desktop session.
       # No artifact uploads, publication, vendor credentials or model calls.

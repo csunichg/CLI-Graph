@@ -13,8 +13,10 @@ function bytes(p,max){const s=file(p,max),fd=fs.openSync(p,fs.constants.O_RDONLY
 const sha512=b=>'sha512-'+createHash('sha512').update(b).digest('base64');
 const sha256=b=>createHash('sha256').update(b).digest('hex');
 const validIntegrity=x=>typeof x==='string'&&/^sha512-[A-Za-z0-9+/]{86}==$/.test(x);
+function runtimeNode(){const node=fs.realpathSync(process.execPath);return {node,bin:path.dirname(node)};}
 function toolchain(){
- const node=fs.realpathSync(process.execPath),bin=path.dirname(node);
+ const {node,bin}=runtimeNode();
+ if(fs.existsSync(path.join(bin,'CLI-GRAPH-NODE-ONLY.txt')))throw Error('NPM11_RUNTIME_REQUIRED');
  const candidates=[path.join(bin,'node_modules','npm'),path.join(bin,'..','lib','node_modules','npm')].map(p=>path.resolve(p));
  const npmRoot=candidates.find(p=>fs.existsSync(path.join(p,'bin','npm-cli.js')));
  if(!npmRoot)throw Error('NPM11_RUNTIME_REQUIRED');
@@ -144,7 +146,7 @@ export async function installOfficialPackage({id,version,root,confirmed=false,fe
  }
 }
 export function resolveInstalledPackage({id,version,root}){
- const {plan,target}=runtimeTarget(root,id,version),tc=toolchain();dir(target);
+ const {plan,target}=runtimeTarget(root,id,version),tc=runtimeNode();dir(target);
  const record=JSON.parse(bytes(path.join(target,'installation.json'),64*1024).toString('utf8'));
  if(record.schema_version!==1||record.id!==id||record.version!==version||record.package!==plan.package||record.node_version!==process.version||record.platform!==process.platform||record.arch!==process.arch||!validIntegrity(record.integrity))throw Error('INSTALLED_RUNTIME_MISMATCH');
  const lock=bytes(path.join(target,'package-lock.json'),maxLock);if(sha256(lock)!==record.lock_sha256)throw Error('INSTALL_LOCK_CHANGED');

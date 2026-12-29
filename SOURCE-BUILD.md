@@ -112,6 +112,8 @@ In PowerShell (replace the example inputs):
 
 If GitHub is unreachable, supply `-UpstreamRepo` with an independently checked local Git repository containing the exact pinned Agent Speed commit; the build will fetch only that commit from the supplied local repository and verify it before patches.
 
+The Windows portable package contains the Node executable and original notices, but does not redistribute npm/npx/Corepack while known issues in their dependency closure are unresolved. Its tool picker links official installation instructions; ordinary graph observations and bundled DLCs do not need npm.
+
 The target outputs are a candidate ZIP and `build-evidence.json` in the new output directory. The default path exercises the desktop smoke test on a separate extracted copy; `-BuildOnly` deliberately skips final native desktop acceptance. This packaging path requires separate native Windows validation and the exact artifact's dependency/redistribution review; we do not claim a public Windows installer or fresh desktop acceptance before those checks actually pass.
 
 ### Developer reference
