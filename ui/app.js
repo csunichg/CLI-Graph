@@ -801,8 +801,22 @@ async function scopeProcess(id){
 }
 $('monitorModeBasic').addEventListener('click',()=>switchScope('basic'));
 $('monitorModeDetailed').addEventListener('click',()=>switchScope('detailed'));
+const releaseTagText=v=>typeof v==='string'&&/^v(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})(?:-preview)?$/.test(v)?v:null;
+let releaseBusy=false;
+function renderReleaseInfo(){
+ $('releaseCurrent').textContent='当前版本：'+(releaseTagText(current?.build_release_tag)||'源码构建或未知版本');
+ $('releaseCheck').disabled=releaseBusy||monitorDisconnected||!current;
+}
+$('releaseCheck').addEventListener('click',async()=>{
+ if(demoMode||releaseBusy||!current||monitorDisconnected)return;
+ releaseBusy=true;renderReleaseInfo();$('releaseStatus').textContent='正在查询公开发行信息…';
+ try{
+  const r=await apiFetch('/api/release/check',{method:'POST',headers:{'X-Graph-Token':token},cache:'no-store'});if(!r.ok)throw Error();const d=await r.json(),latest=releaseTagText(d.latest);
+  $('releaseStatus').textContent=d.state==='available'&&latest?'发现 '+latest+(latest.endsWith('-preview')?'（预发行版）':'（稳定版）')+'，有本平台安装包。请到官方发行页核对运行环境与 SHA256 后自行下载。':d.state==='none_found'?'最近 30 个公开发行记录中未发现较新的本平台版本。':d.state==='unknown_build'?'当前是未标记的源码构建，不能判断是否需要更新。请查看官方发行页。':d.state==='unsupported_platform'?'此系统架构暂无自动版本比较，请查看官方发行页。':'连接失败或发行信息暂不可用，未进行任何更新。';
+ }catch{$('releaseStatus').textContent='暂时无法检查更新；请稍后重试。';}finally{releaseBusy=false;renderReleaseInfo();}
+});
 function render(){
- syncArchiveStatus();
+ renderReleaseInfo();syncArchiveStatus();
  const replay=current.mode==='replay_capture';
  if(replay&&!replayInitialized){$('history').checked=true;replayInitialized=true;}
  syncModuleFilters();flatten();

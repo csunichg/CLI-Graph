@@ -5,15 +5,16 @@ import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {root} from '../collector/feed.mjs';
 import {TaskReceipts} from '../telemetry/task-receipts.mjs';
 import {LocalHistory,currentHistory} from '../telemetry/local-history.mjs';
+import {checkRelease} from '../modules/release-check.mjs';
 import {bundledTag} from '../modules/remote-process-dlc.mjs';
 const ui=path.join(root,'ui');
 const routes=new Map([['/',['index.html','text/html; charset=utf-8']],['/app.js',['app.js','application/javascript; charset=utf-8']],['/demo-snapshot.mjs',['demo-snapshot.mjs','application/javascript; charset=utf-8']],['/telemetry/usage-snapshot.mjs',['../telemetry/usage-snapshot.mjs','application/javascript; charset=utf-8']],['/telemetry/task-timeline.mjs',['../telemetry/task-timeline.mjs','application/javascript; charset=utf-8']],['/auth-guide.mjs',['auth-guide.mjs','application/javascript; charset=utf-8']],['/receipt-flow.mjs',['receipt-flow.mjs','application/javascript; charset=utf-8']],['/usage-coverage.mjs',['usage-coverage.mjs','application/javascript; charset=utf-8']],['/process-view.mjs',['process-view.mjs','application/javascript; charset=utf-8']],['/task-timeline.mjs',['../telemetry/task-timeline.mjs','application/javascript; charset=utf-8']],['/diagnostic-view.mjs',['../telemetry/diagnostic-view.mjs','application/javascript; charset=utf-8']],['/problem-report.mjs',['../telemetry/problem-report.mjs','application/javascript; charset=utf-8']],['/notification-gate.mjs',['../telemetry/notification-gate.mjs','application/javascript; charset=utf-8']],['/style.css',['style.css','text/css; charset=utf-8']],['/logo.svg',['logo.svg','image/svg+xml']]]);
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"};
 function tokenMatches(value,expected){if(typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value))return false;return timingSafeEqual(Buffer.from(value,'hex'),Buffer.from(expected,'hex'));}
-export async function startGraphServer(provider,{port=0,receiptActors=null,onShutdown=null,historyDays=null,historyDirectory=path.join(root,'data'),consumerSetup=null,consumerMonitorMode=null}={}){
+export async function startGraphServer(provider,{port=0,receiptActors=null,onShutdown=null,historyDays=null,historyDirectory=path.join(root,'data'),consumerSetup=null,consumerMonitorMode=null,releaseChecker=checkRelease}={}){
   if(!Number.isInteger(port)||port<0||port>65535)throw new Error('INVALID_PORT');
   const buildReleaseTag=bundledTag();const token=randomBytes(32).toString('hex');const receipts=receiptActors===null?null:new TaskReceipts({enabledActors:receiptActors});const receiptToken=receipts?randomBytes(32).toString('hex'):null;let authority='',origin='';
-  let archive=null,archiveError=false,historyTimer=null;
+  let archive=null,archiveError=false,historyTimer=null,releaseChecking=false;
   const closeArchive=()=>{if(historyTimer){clearInterval(historyTimer);historyTimer=null;}archive?.close();archive=null;};
   const historyState=()=>({enabled:archive!==null,requested_days:historyDays,failed:archiveError});
   const remember=()=>{if(!archive)return;try{const snapshot=provider.snapshot();archive.capture(snapshot,receipts?.snapshot({paused:snapshot.monitor_control?.paused===true}));}catch{archiveError=true;closeArchive();}};
@@ -23,6 +24,14 @@ export async function startGraphServer(provider,{port=0,receiptActors=null,onShu
     const reply=(code,body,type='text/plain; charset=utf-8')=>{res.writeHead(code,{...headers,'Content-Type':type});res.end(body);};
     const topNavigation=req.url==='/'&&req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document';
     if(req.headers.host!==authority||(req.headers.origin&&req.headers.origin!==origin)||(!['same-origin','none',undefined].includes(req.headers['sec-fetch-site'])&&!topNavigation))return reply(403,'Forbidden');
+    if(req.method==='POST'&&req.url==='/api/release/check'){
+      if(req.headers.origin!==origin||!tokenMatches(req.headers['x-graph-token'],token))return reply(403,'Local access required');
+      if(req.headers['transfer-encoding']||(req.headers['content-length']!==undefined&&req.headers['content-length']!=='0'))return reply(400,'No request body expected');
+      if(releaseChecking)return reply(409,'Check already running');
+      releaseChecking=true;
+      const run=async()=>{try{return reply(200,JSON.stringify(await releaseChecker(buildReleaseTag)),'application/json; charset=utf-8');}catch{return reply(503,'Release check unavailable');}finally{releaseChecking=false;}};
+      void run();return;
+    }
     if(req.method==='POST'&&(req.url==='/api/monitor/mode'||/^\/api\/monitor\/session-(?:install|download|remove)\/(dsh|kimi-code|minimax-code)$/.test(req.url||''))){
       if(!consumerMonitorMode)return reply(404,'Not found');
       if(req.headers.origin!==origin||!tokenMatches(req.headers['x-graph-token'],token))return reply(403,'Local graph control required');
