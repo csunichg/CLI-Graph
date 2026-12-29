@@ -44,7 +44,7 @@ The workbench does not schedule or call models in passive mode. It does not read
 
 ## Development and reproducibility
 
-Development source includes a clearly labelled offline demonstration from the welcome screen. Sample graph, task receipts and Token figures are synthetic; the demo does not start CLI tools, use real graph APIs or store sample events. This is not yet part of the v0.6.0-preview downloads.
+Development source includes a clearly labelled offline demonstration from the welcome screen. Sample graph, task receipts and Token figures are synthetic; the demo does not start CLI tools, use real graph APIs or store sample events. This is not yet part of the v0.6.0-preview downloads. The development Diagnostics page also offers a local problem-report preview with a bounded allowlisted summary; no report is sent automatically.
 
 <details><summary>Screenshot: offline demo (development source, synthetic data)</summary>
 

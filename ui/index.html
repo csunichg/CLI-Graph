@@ -165,11 +165,17 @@
         <label>任务<select id="diagTask"><option value="all">全部</option><option value="unknown">未关联</option></select></label>
       </div></details>
       <div id="diagnosticList" class="diagnostic-list"><p class="muted">等待诊断信息</p></div>
-      <div class="log-actions"><span class="muted">仅导出上方脱敏事件，不包含路径、密钥或会话文本。</span><span id="diagActionStatus" aria-live="polite"></span><button id="clearDiagnostic" disabled>清空内存日志</button><button id="exportDiagnostic" disabled>导出筛选日志</button></div>
+      <div class="log-actions"><span class="muted">仅导出上方脱敏事件，不包含路径、密钥或会话文本。</span><span id="diagActionStatus" aria-live="polite"></span><button id="clearDiagnostic" disabled>清空内存日志</button><button id="exportDiagnostic" disabled>导出筛选日志</button><button id="problemReport" type="button">生成脱敏问题报告</button></div>
     </details>
   </section>
 </section></main></div>
 <footer><div class="footer-inner"><span>CLI Graph <i>·</i> 仅限 127.0.0.1 <i>·</i> 无模型调用 <i>·</i> 无原始日志导出</span><span id="lastSeen">–</span></div></footer>
+<dialog id="problemReportDialog" class="problem-report-dialog" aria-labelledby="problemReportHeading">
+ <div class="problem-report-header"><h2 id="problemReportHeading">脱敏问题报告预览</h2><button type="button" id="problemReportClose">关闭</button></div>
+ <p>只包含有限的版本、模块状态和诊断次数；不包含账号、密钥、路径、会话内容、进程/任务编号或 Token 用量。不会自动上传。</p>
+ <pre id="problemReportPreview" tabindex="0" aria-label="即将导出的完整报告"></pre>
+ <div class="problem-report-actions"><span class="muted">核对后可下载 JSON，或自行附到 GitHub Issue。</span><button type="button" id="problemReportDownload" disabled>保存报告</button></div>
+</dialog>
 <dialog id="monitorModeDialog" class="monitor-mode-dialog" aria-labelledby="monitorModeHeading">
   <div class="monitor-mode-heading"><h2 id="monitorModeHeading">监控范围</h2><button type="button" id="monitorModeClose" aria-label="关闭监控范围">关闭</button></div>
   <p id="monitorModeCurrent" class="muted"></p>

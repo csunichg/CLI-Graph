@@ -5,6 +5,7 @@ import {receiptFlowView} from '/receipt-flow.mjs';
 import {authenticationGuide} from '/auth-guide.mjs';
 import {diagnosticView,diagnosticExport} from '/diagnostic-view.mjs';
 import {demoSnapshot} from '/demo-snapshot.mjs';
+import {makeProblemReport} from '/problem-report.mjs';
 const demoMode=location.hash==='#demo';
 const apiFetch=(...args)=>demoMode?Promise.reject(Error('DEMO_READ_ONLY')):fetch(...args);
 const $=id=>document.getElementById(id);
@@ -220,6 +221,20 @@ $('exportDiagnostic').addEventListener('click',()=>{
  if(demoMode||!exportable.length)return;
  const blob=new Blob([JSON.stringify({retention:'memory_only',entries:exportable},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);
  const a=elem('a');a.href=url;a.download='CLI-Graph-diagnostics.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+// A separate opt-in report captures only exact allowlisted metadata; no
+// source API call, network submission, or export of the original snapshot.
+let reportPreview=null;
+$('problemReport').addEventListener('click',()=>{
+ if(demoMode)return;
+ try{reportPreview=JSON.stringify(makeProblemReport(current,{disconnected:monitorDisconnected}),null,2);$('problemReportPreview').textContent=reportPreview;$('problemReportDownload').disabled=false;$('problemReportDialog').showModal();}
+ catch{reportPreview=null;$('problemReportPreview').textContent='无法生成安全报告。';$('problemReportDownload').disabled=true;$('problemReportDialog').showModal();}
+});
+$('problemReportClose').addEventListener('click',()=>$('problemReportDialog').close());
+$('problemReportDialog').addEventListener('close',()=>{reportPreview=null;$('problemReportPreview').textContent='';$('problemReportDownload').disabled=true;});
+$('problemReportDownload').addEventListener('click',()=>{
+ if(demoMode||!reportPreview)return;
+ const blob=new Blob([reportPreview],{type:'application/json'}),url=URL.createObjectURL(blob),a=elem('a');a.href=url;a.download='CLI-Graph-problem-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 // Only certified metadata is projected here; OS graph nodes remain separate.
 const taskStateNames={dispatched:'已分发',accepted:'已接收',running:'执行中',waiting_approval:'等待审批',completed:'已结束（CLI 记录）',failed:'失败',cancelled:'已取消',interrupted:'已中断',ended_unknown:'结束结果未知',unknown:'未知'};
