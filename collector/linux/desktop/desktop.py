@@ -30,7 +30,7 @@ HELP = frozenset((
 ))
 
 def navigation(origin, url, popup=False, gesture=False):
-    if not popup and (url == origin + "/" or
+    if not popup and (url in (origin + "/", origin + "/#demo") or
                      re.fullmatch(re.escape(origin) + r"/#[a-f0-9]{64}", url)):
         return "local"
     if not popup and gesture and url.startswith("blob:" + origin + "/"):

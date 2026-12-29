@@ -19,3 +19,7 @@ Diagnostic export is deliberately filtered/redacted, but **a user-reviewed expor
 ### In-workbench monitoring scope
 
 The default remains basic process observation. Selecting task/Token monitoring requires an explicit per-tool session scope and confirmation; none are preselected. This can read supported local session metadata for selected tools, potentially including existing sessions. It does not start vendor models or install vendor CLI software. Returning to basic stops those readers and clears their in-memory task/usage observations. Collector reconnection observes only previously consented scope while service is active; explicit owned-service restart returns to a fresh paused Welcome with no remembered consent. Optional anonymous history retention is an independent opt-in.
+
+### Sanitized problem report (development source)
+
+The Diagnostics view can generate a local preview and save exactly that JSON. It uses an allowlist of release/platform, observer and component states, fixed diagnostic codes, bounded aggregate occurrence counts and numeric ABI mismatches. It excludes paths, credentials, prompt/session content, raw logs, host/process/session/task/project identities, exact diagnostic times and Token amounts. It does not contact GitHub, automatically submit an issue, or alter the observer. Demo mode cannot export a problem report. Review the exact preview before saving or sharing. This is not in the v0.6.0-preview binaries.
