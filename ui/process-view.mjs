@@ -58,7 +58,7 @@ export function spansColumn(a,b,positions){
 }
 /** A live observation of a new OS relationship is NOT evidence of data/task transfer. */
 export function isFreshRelation(e,mode,now){
- return (mode==='live_windows'||mode==='live_linux')&&e.kind==='process_ancestry'&&e.confidence==='confirmed'&&e.status==='observed'&&Number.isFinite(e.first_seen_ms)&&Number.isFinite(now)&&now>=e.first_seen_ms&&now-e.first_seen_ms<5000;
+ return (mode==='live_windows'||mode==='live_linux'||mode==='live_macos')&&e.kind==='process_ancestry'&&e.confidence==='confirmed'&&e.status==='observed'&&Number.isFinite(e.first_seen_ms)&&Number.isFinite(now)&&now>=e.first_seen_ms&&now-e.first_seen_ms<5000;
 }
 
 

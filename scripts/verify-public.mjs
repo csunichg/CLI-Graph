@@ -11,8 +11,8 @@ if (args.length > 1 || (args.length === 1 && args[0] !== '--native')) {
   console.error('Usage: node scripts/verify-public.mjs [--native]');
   process.exit(2);
 }
-if (!['win32', 'linux'].includes(process.platform)) {
-  console.error('Public verification currently targets Windows and Linux.');
+if (!['win32', 'linux', 'darwin'].includes(process.platform)) {
+  console.error('Public verification currently targets Windows, Linux and macOS.');
   process.exit(2);
 }
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-graph-public-'));
@@ -22,6 +22,7 @@ const env = {};
 const allowed = new Set(['PATH','PATHEXT','SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','TEMP','TMP','TMPDIR','PROGRAMFILES','PROGRAMFILES(X86)','PROGRAMW6432','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE','LANG','LC_ALL','DOTNET_ROOT','DOTNET_ROOT_X64']);
 for (const [k,v] of Object.entries(process.env)) if (allowed.has(k.toUpperCase())) env[k] = v;
 for (const dir of ['config','data','cache','appdata','localappdata','dotnet']) fs.mkdirSync(path.join(home,dir));
+if(process.platform==="darwin") env.TMPDIR=fs.realpathSync(home);
 Object.assign(env, {
   HOME: home, USERPROFILE: home, APPDATA: path.join(home,'appdata'), LOCALAPPDATA: path.join(home,'localappdata'),
   XDG_CONFIG_HOME: path.join(home,'config'), XDG_DATA_HOME: path.join(home,'data'), XDG_CACHE_HOME: path.join(home,'cache'),
@@ -40,6 +41,7 @@ try {
   if (process.platform==='linux') run('python3',['-B','tests/linux-desktop-recovery-smoke.py']);
   if (args.includes('--native')) {
     if(process.platform==='linux') run(process.execPath,['tests/modular-native-smoke.mjs']);
+    else if(process.platform==='darwin') run(process.execPath,['tests/macos-native-smoke.mjs']);
     else {
       run('dotnet.exe',['build/modular-windows-probe/ModularWindowsProbe.dll','--self-test']);
       run(process.execPath,['tests/windows-modular-native-smoke.mjs']);

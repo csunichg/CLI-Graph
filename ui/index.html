@@ -55,23 +55,40 @@
       </div><div class="view-filters">
         <label class="vendor view-filter"><input id="rawProcesses" type="checkbox">显示辅助进程</label>
         <label class="history view-filter"><input id="history" type="checkbox">显示历史与离线节点</label>
-      </div></div></details></div>
+      </div></div></details>
+        <button type="button" id="inspectOpen" aria-controls="inspectorDetails" aria-expanded="false">进程详情</button>
+      </div>
       <section id="consumerTools" class="consumer-tools" hidden aria-label="接入工具">
        <div class="consumer-tools-heading"><button id="consumerToolsToggle" type="button" aria-expanded="false" aria-controls="consumerToolCards">＋ 接入工具</button></div>
        <div id="consumerToolCards" class="consumer-tool-cards" hidden></div>
        <p id="consumerSetupStatus" role="status" aria-live="polite" class="consumer-status">等待检查。</p>
       </section>
-      <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="img" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong>等待工具运行</strong><p>启动 CLI 后，节点会自动出现。</p></div></div></div>
+      <div id="graphScroll" class="canvas" tabindex="0" aria-label="图谱，节点较多时可横向滚动"><svg id="graph" role="group" aria-label="AI CLI 进程关系图" viewBox="0 0 1000 260"></svg><div id="empty" class="empty" hidden><div><span class="empty-icon">○</span><strong>等待工具运行</strong><p>启动 CLI 后，节点会自动出现。</p></div></div></div>
       <div class="canvas-bottom"><details id="graphLegendDetails" class="disclosure"><summary>图例</summary><div class="legend"><span><i class="line solid"></i>已确认的启动关系</span><span><i class="line dashed"></i>暂未确认 / 已退出</span><span><i class="line flow"></i>新确认的启动关系（非任务传输）</span></div></details><span class="legend-help" id="scrollHint">自动适应 · 点击节点或连线查看证据</span></div>
     </section>
     <aside class="panel inspector"><details id="inspectorDetails" class="disclosure">
       <summary class="panel-head"><h2>证据检查</h2><span aria-hidden="true" class="inspector-close">×</span></summary>
+      <div class="inspect-actions">
+        <button type="button" id="prevProcess">上一个</button>
+        <button type="button" id="nextProcess">下一个</button>
+        <button type="button" id="copyProcess">复制 PID</button>
+      </div>
+      <div id="inspectStatus" role="status" class="muted"></div>
       <div id="detail" class="details"><p>点击图谱中的节点或连线，查看进程身份及关系证据。</p></div>
       <div class="aside-divider"></div>
       <details id="sourceDetails" class="disclosure"><summary class="subhead">数据源状态</summary><div id="sources" class="sources"></div></details>
       <p class="caption">启动关系不等于任务分发。</p></details>
     </aside>
-  </div></section><section id="page-tasks" class="workbench-page" data-workbench-page="tasks" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / TASKS</div><h1 tabindex="-1">任务与回执</h1><p>查看真实记录的任务状态与独立编排器回执，不将启动关系当成任务分发。</p><button class="monitor-mode-open monitor-mode-page" type="button" hidden>基础监控</button></div><section class="panel task-panel">
+  </div></section><section id="page-tasks" class="workbench-page" data-workbench-page="tasks" hidden>
+    <div class="page-heading"><div class="eyebrow">WORKSPACE / TASKS</div><h1 tabindex="-1">任务与回执</h1><p>查看真实记录的任务状态与独立编排器回执，不将启动关系当成任务分发。</p><button class="monitor-mode-open monitor-mode-page" type="button" hidden>基础监控</button></div>
+    <details id="macActivity" class="panel mac-info" hidden>
+      <summary>本机进程记录</summary>
+      <p>进程运行不代表正在执行任务。首次发现和确认退出的时间来自本次监控，暂停后恢复会重新记录。没有任务事件时，时间轴无法冻结。</p>
+      <div class="inspect-actions"><label>显示 <select id="macFilter"><option value="all">全部状态</option><option value="observed">已检测到</option><option value="stale">暂未检测到</option><option value="exited">已退出</option></select></label>
+      <button type="button" id="macFreeze">冻结进程记录</button></div>
+      <div id="macRows"></div>
+    </details>
+    <section class="panel task-panel">
     <div class="panel-head"><div><div class="section-kicker">TASKS &amp; TIMELINE</div><h2>任务与时间轴</h2><p id="taskSummary">等待可核实的任务记录</p></div><span id="taskConnection" class="badge neutral">未知</span></div>
     <div class="task-toolbar" aria-label="任务筛选">
       <label>工作区<select id="projectFilter"><option value="all">全部工作区</option><option value="unknown">未分组</option></select></label>
@@ -124,7 +141,12 @@
     <div id="receiptList" class="receipt-list"><p class="muted">启动时选择 --receipts 才会接收本机编排器回执。</p></div>
     <button id="clearReceiptFilter" hidden>清除任务选择</button><details id="receiptEventDetails" class="disclosure"><summary class="subhead"><h3>最近传递事件</h3><span>与进程图分开显示</span></summary><div id="receiptEvents" class="task-timeline"><p class="muted">暂无回执。</p></div></details>
   </section>
-  </section><section id="page-sessions" class="workbench-page" data-workbench-page="sessions" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / USAGE</div><h1 tabindex="-1">会话与用量</h1><p>按工具、工作区、匿名会话或时间查看已观察的数据。</p><button class="monitor-mode-open monitor-mode-page" type="button" hidden>基础监控</button></div><section class="panel session-panel usage-details-panel">
+  </section><section id="page-sessions" class="workbench-page" data-workbench-page="sessions" hidden>
+    <div class="page-heading"><div class="eyebrow">WORKSPACE / USAGE</div><h1 tabindex="-1">会话与用量</h1><p>按工具、工作区、匿名会话或时间查看已观察的数据。</p><button class="monitor-mode-open monitor-mode-page" type="button" hidden>基础监控</button></div>
+    <section id="macUsage" class="panel mac-info" hidden>
+      <p id="macUsageText">当前仅采集系统进程，未读取会话文件，无法核算 Token。未统计不代表用量为零。</p>
+      <button type="button" data-jump="tasks">查看进程记录</button></section>
+    <section class="panel session-panel usage-details-panel">
     <details id="usageDetails" open><summary class="panel-head"><div><div class="section-kicker">TOKEN USAGE</div><h2>Token 用量明细</h2><p>已观察的输入、输出及缓存，非订阅额度</p></div><span class="layout-badge">点击展开</span></summary>
       <div class="task-toolbar"><label>按<select id="usageGroup"><option value="module">工具</option><option value="task">有证据的任务</option><option value="session">会话</option><option value="workspace">当前工作区的会话</option><option value="model">模型（匿名编号）</option><option value="time">时间范围</option></select></label><span id="usageGroupHint" class="muted"></span></div>
       <div id="usageDetailRows" class="usage-detail-rows"></div>
@@ -135,7 +157,12 @@
     <div class="panel-head"><div><div class="section-kicker">SESSIONS</div><h2>可见会话</h2><p>只显示可确认的会话信息，不猜测会话属于哪个进程</p></div><span id="sessionHealth" class="badge neutral">–</span></div>
     <div id="sessionList" class="session-list"><p class="muted">等待采集</p></div>
   </section>
-  </section><section id="page-tools" class="workbench-page" data-workbench-page="tools" hidden><div class="page-heading"><div class="eyebrow">WORKSPACE / TOOLS</div><h1 tabindex="-1">工具与扩展</h1><p>查看已启用的采集模块和官方 CLI 获取方式。</p></div><section class="panel session-panel cli-help-panel">
+  </section><section id="page-tools" class="workbench-page" data-workbench-page="tools" hidden>
+    <div class="page-heading"><div class="eyebrow">WORKSPACE / TOOLS</div><h1 tabindex="-1">工具与扩展</h1><p>查看已启用的采集模块和官方 CLI 获取方式。</p></div>
+    <section id="macTools" class="panel mac-info" hidden>
+      <p>macOS 支持 Codex 进程和可选会话监控。其他平台的监控插件不可用。</p>
+      <button type="button" class="monitor-mode-open" hidden>监控范围</button> <button type="button" data-jump="diagnostics">检查采集日志</button></section>
+    <section class="panel session-panel cli-help-panel">
     <details id="cliHelpDetails" open><summary class="panel-head"><div><div class="section-kicker">MODULES &amp; TOOLS</div><h2>工具与功能模块</h2><p id="cliHelpSummary">查看 CLI 是否可用及官方安装帮助</p></div><span class="layout-badge">点击展开</span></summary>
       <div id="cliHelpList" class="cli-help-list"><p class="muted">等待安装检查信息。</p></div><p class="caption">查找启动器不等于验证 CLI 可以运行。安装帮助不会替你安装、改系统配置、登录或执行模型任务。</p>
     </details>

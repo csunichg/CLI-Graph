@@ -16,6 +16,49 @@ For a session-capable native release package, the toolchains and checks are more
 
 Use a fresh writable checkout on a compatible machine, not a previously installed package. The Linux quick start targets the locally compatible toolchain; it does not promise a binary ABI floor across distributions.
 
+### macOS
+
+仅面向 Apple Silicon，最低编译目标为 macOS 13。需要 Node.js 22+、Xcode 命令行工具。无需下载 Agent Speed，跳过第 2、3 节。
+
+```sh
+bash Build-macOS.command
+node scripts/verify-public.mjs --native
+```
+
+在访达双击项目根目录的 `CLI-Graph.app`，工作台在独立窗口中打开。关闭窗口后监控继续运行，可从 Dock 或菜单栏重新打开。按 ⌘B 在浏览器打开，按 ⌘Q 退出并停止监控。应用图标由 Windows 版的 CLI-Graph.ico 转换生成。
+保留应用和项目目录的相对位置。应用为本地临时签名，未公证。
+如使用自定义 Node 路径或 CODEX_HOME，建议从终端执行 `sh Start-Core-macOS.sh`。
+Ctrl+C 停止。不要分享含访问令牌的地址。更新后需退出并重启服务。
+
+在「图谱」点击进程或「进程详情」，切换进程并查看数据源。
+在「用量」选择「启用任务与用量」，选择 Codex、同意读取后启用。
+「仅基础监控」停止会话读取并清除当前会话投影。匿名历史需另行开启。
+「扩展」中的「接入工具」使用现有安装流程，需支持依赖限制的 npm 11+，
+安装前需确认。安装 CLI 并不启用第三方监控插件。
+
+**Packaging.** Run `bash scripts/package-macos.sh --verify` in a Git checkout to build committed HEAD in a temporary directory, verify the extracted arm64 binaries, icon and signature, and run the public suite against the extracted package. The ZIP and SHA-256 file appear in `build/`. Omit `--verify` for package checks only. Local edits and runtime data are excluded. The macOS workflow uploads successful builds as artifacts for 14 days.
+
+**Scope and verification.** The desktop app expects Node under /opt/homebrew/bin
+or /usr/local/bin. Basic mode lists current-user processes with libproc and
+matches the exact kernel name codex. This cannot authenticate executables,
+recognize Node wrappers, or distinguish app servers from interactive instances.
+Partial visibility is reported. Two consecutive listings must lack a tracked
+identity to confirm a native exit. A new baseline is created on resume.
+
+Detailed mode reads Codex JSONL rollouts locally in a separate worker every
+five seconds. The window is the latest 24 files by mtime under the last 14
+calendar date directories in CODEX_HOME/sessions (default ~/.codex/sessions).
+The reader inspects the header and at most the last 2 MiB per file. It skips
+links and unrecognized formats. It projects at most 2,000 explicit turn events
+and 1,000 response usage records. The cumulative token count is used for
+deduplication only. Totals are partial, never an account balance. Raw paths,
+messages and session IDs are excluded from the graph. No session-to-process
+bindings are inferred. Third-party monitoring DLCs remain unavailable.
+
+For focused tests after building, run `node --test tests/macos-sessions.test.mjs`
+and `node tests/macos-native-smoke.mjs --probe-only`. Use synthetic fixtures only.
+The full suite also requires permission to bind a loopback port.
+
 ## 2. Clone and pin the upstream
 
 In a terminal (Linux) or PowerShell (Windows):

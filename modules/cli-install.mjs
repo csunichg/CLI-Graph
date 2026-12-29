@@ -18,6 +18,12 @@ function toolchain(){
  const {node,bin}=runtimeNode();
  if(fs.existsSync(path.join(bin,'CLI-GRAPH-NODE-ONLY.txt')))throw Error('NPM11_RUNTIME_REQUIRED');
  const candidates=[path.join(bin,'node_modules','npm'),path.join(bin,'..','lib','node_modules','npm')].map(p=>path.resolve(p));
+ // Homebrew keeps npm under the prefix, outside the versioned Node keg.
+ if(process.platform==='darwin'){
+  for(const prefix of ['/opt/homebrew','/usr/local']){
+   if(bin.startsWith(prefix+'/Cellar/node/'))candidates.push(path.join(prefix,'lib','node_modules','npm'));
+  }
+ }
  const npmRoot=candidates.find(p=>fs.existsSync(path.join(p,'bin','npm-cli.js')));
  if(!npmRoot)throw Error('NPM11_RUNTIME_REQUIRED');
  dir(npmRoot);const cli=path.join(npmRoot,'bin','npm-cli.js');file(cli,256*1024);

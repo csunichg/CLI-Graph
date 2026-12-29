@@ -1,0 +1,36 @@
+name: macOS Apple Silicon
+on:
+  push:
+    branches: [main, feat/macos-support]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  macos:
+    name: macOS / arm64 desktop package
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+      - name: Build, unpack and test the arm64 desktop package
+        run: bash scripts/package-macos.sh --verify
+      - name: Save verified archive and SHA-256
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: CLI-Graph-macOS-arm64
+          path: |
+            build/CLI-Graph-macOS-arm64-*.zip
+            build/CLI-Graph-macOS-arm64-*.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

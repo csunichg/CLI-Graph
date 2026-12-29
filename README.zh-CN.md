@@ -16,10 +16,22 @@ CLI Graph 是本地优先、默认只读的可视化工作台，展示 CLI 进�
 |---|---|---|
 | Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Windows-x64-v0.5.4-preview.zip) | 双击 `CLI-Graph.exe` |
 | Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
+| macOS 13+ · Apple Silicon | [源码与 Actions 构建包](docs/INSTALL.md#macos) | 保留完整目录，双击 `CLI-Graph.app` |
 
 请先对照 [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/SHA256SUMS.txt) 校验压缩包。运行环境与浏览器回退见[快速上手](docs/INSTALL.md)。默认观察不需要 AI 账户、API Key 或付费模型调用，也可自行[源码构建](SOURCE-BUILD.md)。
 
 Windows 便携包不捆绑存在已知依赖风险的 npm/npx/Corepack；工具安装提供官方指引，不影响本地监控和 DLC。
+
+### macOS 快速启动
+
+在项目根目录执行以下命令。需要 Apple Silicon、Node.js 22+ 和 Xcode 命令行工具。
+
+```sh
+bash Build-macOS.command
+open ./CLI-Graph.app
+```
+
+Mac 版默认观察本机 Codex 进程。任务与用量需单独授权，暂不支持第三方监控模块。关闭窗口后监控继续运行，按 ⌘Q 完全退出。构建包未公证，不含 Node.js。详见[安装与排错](docs/INSTALL.md#macos)。
 
 ## 主要功能
 

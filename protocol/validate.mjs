@@ -21,7 +21,7 @@ export function validEvent(e) {
   if (e.event_id!==e.collector_instance_id+':'+e.sequence) return false;
   if (e.kind === 'process_observed' && ((e.role==='target') !== (e.harness!==null))) return false;
   if(e.kind==='process_observed'&&Object.hasOwn(e,'runtime_role')&&(e.role!=='target'||e.harness!=='codex')) return false;
-  if((['cli-graph-linux-modular','cli-graph-windows-modular'].includes(e.source))!==(e.scope==='module-scoped-v1')&&e.source!=='synthetic-p0')return false;
+  if((['cli-graph-linux-modular','cli-graph-windows-modular','cli-graph-macos-modular'].includes(e.source))!==(e.scope==='module-scoped-v1')&&e.source!=='synthetic-p0')return false;
   if(e.harness==='dsh'&&e.scope!=='module-scoped-v1')return false;
   if (e.kind==='process_exited'&&e.evidence.second_missing_sequence!==e.evidence.first_missing_sequence+1) return false;
   if (['snapshot_begin','snapshot_end'].includes(e.kind)&&((e.quality==='complete'&&!e.native_listing_complete)||(e.quality==='unavailable'&&e.native_listing_complete))) return false;

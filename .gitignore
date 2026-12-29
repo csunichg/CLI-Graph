@@ -30,3 +30,6 @@ __pycache__/
 
 **/obj/
 **/bin/
+
+/CLI-Graph.app/
+.DS_Store

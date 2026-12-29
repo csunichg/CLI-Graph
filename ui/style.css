@@ -701,3 +701,44 @@ main#workbenchMain:has(#page-overview:not([hidden])){padding:0;max-width:none}
 
 /* Explicit install recovery actions; remain visible with a closed tool picker. */
 .consumer-help-actions[hidden]{display:none}.consumer-help-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px;padding:6px;background:var(--panel);border:1px solid var(--border);border-radius:5px;font-size:11px}.consumer-help-actions button,.consumer-help-actions a{min-height:26px;padding:4px 7px;border:1px solid var(--border);border-radius:4px;font-size:11px;color:var(--accent);background:var(--panel)}.consumer-help-actions a:hover,.consumer-help-actions button:hover{background:var(--hover)}
+
+/* Keep the inspector reachable when the graph has no visible nodes. */
+#page-overview .graph-panel .compact-graph-toolbar{display:flex;align-items:flex-start;gap:8px}
+#inspectOpen,.inspect-actions button,.mac-info button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:5px 9px;font-size:12px}
+.inspect-actions{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0}
+#inspectStatus:not(:empty){margin:8px 16px 0;font-size:12px}
+#sources button.source{width:100%;background:transparent;border:0;border-bottom:1px solid var(--border);padding:9px 2px;cursor:pointer;text-align:left}
+#sources button.source::after{content:'›';font-size:16px}
+#sources button.source .badge{margin-left:auto}
+#sources button.source:hover,#sources button.source:focus-visible,#inspectOpen[aria-expanded=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.workbench-page>.mac-info{grid-column:1/-1;padding:10px 14px}
+#macActivity summary{cursor:pointer;font-size:13px;font-weight:600}
+#macUsage,#macTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#macUsage p,#macTools>p{flex:1 1 300px;margin:0;font-size:12px}
+#macTools #consumerTools{flex-basis:100%;min-width:0}
+.mac-info p{font-size:13px;color:var(--muted);line-height:1.6;margin:6px 0 10px}
+.mac-info .inspect-actions{align-items:center;padding:0;gap:12px;font-size:13px}
+#macRows{max-height:220px;overflow:auto;margin-top:8px}
+#macRows .source{display:grid;grid-template-columns:1fr 1.4fr 1.4fr}
+
+/* One pointer target per control, including its icon and label. */
+.nav-link > *, .nav-link::before, .top-right button > *, #sources button > *{pointer-events:none}
+.workbench.header-navigation{grid-template-columns:minmax(0,1fr)}
+.top .side-navigation .nav-link{min-height:32px;padding:5px 10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.top .side-navigation .nav-link[aria-current=page]{box-shadow:inset 0 -2px var(--accent)}
+.top .side-navigation .nav-link:focus-visible{outline-offset:-2px}
+
+/* Keep all five controls in the header when the Mac window narrows. */
+.top .side-navigation .nav-link svg{display:block}
+#macActivity{margin-bottom:12px}
+@media(max-width:939px){
+ .nav-inner:has(.side-navigation){flex-wrap:wrap;row-gap:2px;padding-block:4px}
+ .top .side-navigation{order:2;flex:1 0 100%;justify-content:space-evenly;gap:2px}
+ .top .side-navigation .nav-link{flex:1 0 auto;padding:4px 6px}
+ .workbench.header-navigation,.header-navigation #page-overview:not([hidden]){min-height:0;height:auto}
+ .header-navigation #page-overview:not([hidden]){height:calc(100dvh - 80px);min-height:300px}
+}
+@media(max-width:480px){
+ .top .side-navigation .nav-link{gap:3px;font-size:11px;padding-inline:3px}
+ .top .side-navigation .nav-link svg{width:15px;height:15px}
+}

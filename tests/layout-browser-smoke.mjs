@@ -47,6 +47,17 @@ try{
  await wait("document.querySelector('#graphScroll').scrollLeft===230");
 
  await evalJS("document.querySelector('.node-group').dispatchEvent(new MouseEvent('click',{bubbles:true}))");assert.ok(await evalJS("document.querySelector('#inspectorDetails').open && !!document.querySelector('#detail dl')"));
+ await wait("document.querySelector('#sourceDetails').open");
+ const firstDetail=await evalJS("document.querySelector('#detail').dataset.selected");
+ await evalJS("document.querySelector('#nextProcess').click()");
+ assert.notEqual(await evalJS("document.querySelector('#detail').dataset.selected"),firstDetail);
+ await evalJS("document.querySelector('#prevProcess').click()");
+ assert.equal(await evalJS("document.querySelector('#detail').dataset.selected"),firstDetail);
+ for(const [index,page] of ['diagnostics','sessions','tasks'].entries()){
+  await evalJS("document.querySelectorAll('#sources button')["+index+"].click()");
+  assert.equal(await evalJS("document.querySelector('#page-"+page+"').hidden"),false);
+  await evalJS("document.querySelector('[data-page=overview]').click()");
+ }
  await evalJS("document.querySelector('#themeToggle').click()");assert.equal(await evalJS('document.documentElement.dataset.theme'),'dark');
  fresh=false;await wait("document.querySelectorAll('.edge-flow').length===0");
  mode='replay_capture';fresh=true;await wait("document.querySelector('#mode').textContent.includes('回放')");assert.equal(await evalJS("document.querySelectorAll('.edge-flow').length"),0);
@@ -61,6 +72,16 @@ try{
  await evalJS("document.querySelector('#inspectorDetails').open=false");
  await wait("document.querySelector('#graphScroll').getBoundingClientRect().width>1100");
  await sleep(240);await evalJS("document.activeElement.blur()");await cmd('Page.captureScreenshot',{format:'png'}).then(r=>fs.writeFileSync('build/layout-graph-first.png',Buffer.from(r.data,'base64')));
+ // A DOM click bypasses hit testing. Exercise the icon and label separately.
+ mode='live_macos';
+ await wait("document.querySelectorAll('.top [data-page]').length===5");
+ for(const target of ['svg','span']){
+  for(const page of ['tasks','sessions','tools','diagnostics','overview']){
+   const point=await evalJS(`(()=>{const r=document.querySelector('.top [data-page="${page}"] ${target}').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+   for(const type of ['mousePressed','mouseReleased'])await cmd('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1});
+   await wait(`!document.querySelector('#page-${page}').hidden && document.querySelector('.top [data-page="${page}"]').getAttribute('aria-current')==='page'`);
+  }
+ }
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
  await wait("innerWidth===390 && document.querySelector('#graphScroll').scrollWidth>document.querySelector('#graphScroll').clientWidth");
  assert.equal(await evalJS('document.documentElement.scrollWidth===document.documentElement.clientWidth'),true);

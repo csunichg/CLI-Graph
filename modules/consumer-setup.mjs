@@ -120,7 +120,7 @@ export class ConsumerSetup{
  openDirectory(id,version){
   checkId(id);if(!this.started||!installedRecords(this.root,id).some(x=>x.version===version))throw Error('LOCAL_INSTALL_NOT_FOUND');
   const target=path.join(this.root,'data','cli-runtime',id,version);safeDir(target);
-  const cmd=process.platform==='win32'?'explorer.exe':process.platform==='linux'?'xdg-open':null;
+  const cmd=process.platform==='win32'?'explorer.exe':process.platform==='linux'?'xdg-open':process.platform==='darwin'?'/usr/bin/open':null;
   if(!cmd)throw Error('OPEN_DIRECTORY_UNSUPPORTED');
   const child=spawn(cmd,[target],{stdio:'ignore',shell:false,detached:true,windowsHide:false});child.once('error',()=>{this.lastError='OPEN_DIRECTORY_FAILED';});child.unref();
   return {id,version,status:'directory_open_requested'};

@@ -16,8 +16,20 @@ CLI Graph is a local-first, read-only-by-default workbench for observing coding 
 |---|---|---|
 | Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Windows-x64-v0.5.4-preview.zip) | `CLI-Graph.exe` |
 | Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
+| macOS 13+ · Apple Silicon | [Source and Actions builds](docs/INSTALL.md#macos) | Keep the folder intact and open `CLI-Graph.app` |
 
 Verify the archive against [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/SHA256SUMS.txt). See [Getting started](docs/INSTALL.md) for runtime requirements and browser fallback. No AI account, API key or paid model call is needed for passive observation. You can also [build from source](SOURCE-BUILD.md).
+
+### macOS quick start
+
+From the repository root on Apple Silicon with Node.js 22+ and Xcode Command Line Tools installed, run
+
+```sh
+bash Build-macOS.command
+open ./CLI-Graph.app
+```
+
+The Mac build observes local Codex processes by default. Task and usage metadata require consent. Third-party observation modules are unavailable on macOS. Closing the window keeps monitoring active. Quit with ⌘Q. Builds are ad hoc signed and require a separate Node.js installation. See [installation and troubleshooting](docs/INSTALL.md#macos).
 
 ## Features
 
