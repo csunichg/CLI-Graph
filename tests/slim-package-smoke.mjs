@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {pathToFileURL} from 'node:url';import {spawn} from 'node:child_process';import {once} from 'node:events';
 const [fullArg,slimArg,platform]=process.argv.slice(2);assert.ok(fullArg&&slimArg&&['linux-x64','win32-x64'].includes(platform));assert.equal(platform,process.platform+'-'+process.arch);
 const full=path.resolve(fullArg),slim=path.resolve(slimArg);
+const pinnedTag=JSON.parse(fs.readFileSync(path.join(slim,'core','modules','remote-process-release-v1.json'),'utf8')).release_tag;
+assert.equal(pinnedTag,JSON.parse(fs.readFileSync(path.join(full,'core','modules','remote-process-release-v1.json'),'utf8')).release_tag);
 for(const n of ['process-dlc','dsh-session','kimi-code-session','minimax-code-session']){assert.ok(fs.existsSync(path.join(full,n)));assert.equal(fs.existsSync(path.join(slim,n)),false);}
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'cli-graph-slim-test-')),core=path.join(temp,'core'),home=path.join(temp,'home');fs.mkdirSync(home);
 let child;
@@ -15,18 +17,19 @@ try{
  const exited=once(child,'close');try{
   const url=await new Promise((resolve,reject)=>{let s='';const t=setTimeout(()=>reject(Error('SLIM_CORE_READINESS_TIMEOUT')),12000);child.stdout.on('data',b=>{s+=b;const m=s.match(/GRAPH_READY (http:\/\/[^\r\n]+)\r?\n/);if(m){clearTimeout(t);resolve(new URL(m[1]));}});child.once('error',e=>{clearTimeout(t);reject(e);});child.once('close',c=>{clearTimeout(t);reject(Error('SLIM_CORE_EXITED '+c));});});
   const headers={'X-Graph-Token':url.hash.slice(1),Origin:url.origin},get=async()=>{const r=await fetch(url.origin+'/api/graph',{headers});assert.equal(r.status,200);return r.json();};
-  const first=await get();assert.equal(first.consumer.started,false);assert.equal(first.monitor_control.paused,true);assert.equal(first.monitor_control.generation,0);assert.deepEqual(first.process_streams,[]);assert.ok(first.consumer.entries.every(e=>e.launcher_status==='launcher_not_found_on_path'));assert.ok(first.consumer.entries.filter(e=>e.id!=='codex').every(e=>e.remote_dlc.available===false));assert.equal((await fetch(url.origin+'/api/consumer/guide/none',{method:'POST',headers})).status,200);
+  const first=await get();assert.equal(first.consumer.started,false);assert.equal(first.monitor_control.paused,true);assert.equal(first.monitor_control.generation,0);assert.deepEqual(first.process_streams,[]);assert.ok(first.consumer.entries.every(e=>e.launcher_status==='launcher_not_found_on_path'));assert.ok(first.consumer.entries.filter(e=>e.id!=='codex').every(e=>e.remote_dlc.available===(pinnedTag!==null)&&(!pinnedTag||e.remote_dlc.release===pinnedTag&&e.remote_dlc.platform===platform))); assert.equal((await fetch(url.origin+'/api/consumer/guide/none',{method:'POST',headers})).status,200);
   const after=await get();assert.equal(after.consumer.started,true);assert.equal(after.monitor_control.paused,true);assert.equal(after.monitor_control.generation,0);assert.ok(after.monitor_mode.choices.every(c=>!c.process_enabled));assert.equal(after.monitor_mode.mode,'basic');
  }finally{child.stdin.end();const timer=setTimeout(()=>child.kill(),2500);await exited;clearTimeout(timer);child=null;}
  // Run the packaged module loaders against exact descriptors/companions from
  // the verified full candidate, using a simulated official asset response only.
  const load=async name=>import(pathToFileURL(path.join(core,'modules',name)).href);
  const {ConsumerSetup}=await load('consumer-setup.mjs'),{RemoteProcessDlc}=await load('remote-process-dlc.mjs'),{readOnlyCliCatalog}=await load('cli-help.mjs'),{RemoteNativeSessionDlc}=await load('remote-native-session.mjs'),{encodeNativeSession}=await load('native-session-envelope.mjs');
- let requests=0,starts=0;const tag='v0.5.5-preview';
- const setup=new ConsumerSetup(core,{catalog:()=>readOnlyCliCatalog({pathValue:''}),configureScope:()=>{},onStart:()=>{starts++;},remoteFactory:store=>new RemoteProcessDlc(store,{releaseTag:tag,fetchFn:async()=>{requests++;return new Response(fs.readFileSync(path.join(full,'process-dlc',store.entry('dsh').filename)));}})});
+ let requests=0,starts=0;const tag=pinnedTag||'v0.5.5-preview';
+ const releaseOrigin='https://github.com/csunichg/CLI-Graph/releases/download/'+tag+'/';
+ const setup=new ConsumerSetup(core,{catalog:()=>readOnlyCliCatalog({pathValue:''}),configureScope:()=>{},onStart:()=>{starts++;},remoteFactory:store=>new RemoteProcessDlc(store,{releaseTag:tag,fetchFn:async url=>{requests++;assert.equal(url,releaseOrigin+'CLI-Graph-Process-dsh-'+store.entry('dsh').version+'-'+platform+'.dlc.json');return new Response(fs.readFileSync(path.join(full,'process-dlc',store.entry('dsh').filename)));}})});
  setup.startGuided([]);assert.equal(setup.snapshot().entries.find(e=>e.id==='dsh').remote_dlc.available,true);assert.equal((await setup.downloadModule('dsh')).status,'installed_disabled');assert.equal(starts,0);assert.equal(setup.snapshot().entries.find(e=>e.id==='dsh').module,'installed_disabled');
  const store=platform==='win32-x64'?new (await load('windows-session-store.mjs')).WindowsSessionStore(core):new (await load('native-session-store.mjs')).NativeSessionStore(core);
- const native=new RemoteNativeSessionDlc(store,{releaseTag:tag,fetchFn:async()=>{requests++;return new Response(encodeNativeSession(store.entry('dsh'),platform,n=>fs.readFileSync(path.join(full,'dsh-session',n))));}});
+ const native=new RemoteNativeSessionDlc(store,{releaseTag:tag,fetchFn:async url=>{requests++;assert.equal(url,releaseOrigin+native.plan('dsh').asset);return new Response(encodeNativeSession(store.entry('dsh'),platform,n=>fs.readFileSync(path.join(full,'dsh-session',n))));}});
  assert.equal(native.plan('dsh').available,true);assert.equal((await native.install('dsh')).status,'installed_disabled');assert.equal(store.status('dsh').state,'installed_disabled');assert.equal(requests,2);assert.equal(starts,0);
  console.log(JSON.stringify({slim_package:true,platform,real_packaged_core_paused:true,no_vendor_cli:true,no_account:true,exact_process_and_native_bytes_mock_downloaded:true,installed_disabled:true,model_calls:0,real_network:false}));
 }finally{if(child)child.kill();fs.rmSync(temp,{recursive:true,force:true,maxRetries:3,retryDelay:100});}

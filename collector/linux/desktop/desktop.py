@@ -20,6 +20,7 @@ from runtime_check import assess, guidance, print_report
 from lifecycle import TrayLifetime
 
 HELP = frozenset((
+    "https://github.com/csunichg/CLI-Graph/releases",
     "https://github.com/openai/codex#quickstart",
     "https://learn.chatgpt.com/docs/auth",
     "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.md",
@@ -30,7 +31,7 @@ HELP = frozenset((
 ))
 
 def navigation(origin, url, popup=False, gesture=False):
-    if not popup and (url == origin + "/" or
+    if not popup and (url in (origin + "/", origin + "/#demo") or
                      re.fullmatch(re.escape(origin) + r"/#[a-f0-9]{64}", url)):
         return "local"
     if not popup and gesture and url.startswith("blob:" + origin + "/"):

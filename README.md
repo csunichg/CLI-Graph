@@ -10,14 +10,14 @@ CLI Graph is a local-first, read-only-by-default workbench for observing coding 
 
 ## Get started
 
-**[Download v0.5.4-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.5.4-preview)** — portable desktop packages for Windows x64 and Linux x64.
+**[Download v0.6.0-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.6.0-preview)** — portable desktop pre-release for Windows x64 and Linux x64.
 
-| Platform | Download | Launch after extraction |
-|---|---|---|
-| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Windows-x64-v0.5.4-preview.zip) | `CLI-Graph.exe` |
-| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/CLI-Graph-Linux-x64-v0.5.4-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
+| Platform | Full (offline modules) | Slim (modules on demand) | Launch after extraction |
+|---|---|---|---|
+| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Windows-x64-v0.6.0-preview.zip) | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Windows-x64-slim-v0.6.0-preview.zip) | `CLI-Graph.exe` |
+| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Linux-x64-v0.6.0-preview.tar.gz) | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Linux-x64-slim-v0.6.0-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
 
-Verify the archive against [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.5.4-preview/SHA256SUMS.txt). See [Getting started](docs/INSTALL.md) for runtime requirements and browser fallback. No AI account, API key or paid model call is needed for passive observation. You can also [build from source](SOURCE-BUILD.md).
+Verify the archive against [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/SHA256SUMS.txt). See [Getting started](docs/INSTALL.md) for runtime requirements and browser fallback. No AI account, API key or paid model call is needed to open the workbench. You can also [build from source](SOURCE-BUILD.md).
 
 ## Features
 
@@ -38,13 +38,21 @@ Verify the archive against [SHA256SUMS.txt](https://github.com/csunichg/CLI-Grap
 
 The table describes implemented observation paths, not a guarantee that every CLI version or live model task works. The scoped real Kimi → MiniMax controller-mediated chain passed in private testing, while the Codex model attempt timed out and DSH failed. [Validation scope and limitations](RELEASE-CANDIDATE.md).
 
-**Post-release source update:** [PR #2](https://github.com/csunichg/CLI-Graph/pull/2) fixes Windows process detection for DSH 0.3.0-rc.5. This model-free fix is verified on `main`, but is not included in the unchanged v0.5.4-preview downloads. It does not resolve the separate DSH model connectivity failure. The development branch also adds independent vendor selection, remembered onboarding, safe official login guides, verified on-demand process/session modules, and slim candidate packaging. See [roadmap](ROADMAP.md) and [next-preview release gates](docs/preview-release-gate.md). No later binary is currently published.
+**v0.6.0 changes:** independent vendor selection, guided first use, official login help, full/slim packages, on-demand DLCs, receipt-confirmed task animation, accurate graph empty states and actionable task priority. DSH model connectivity and Codex request timeout remain unresolved.
 
 The workbench does not schedule or call models in passive mode. It does not read session data or retain history by default. Missing token data remains unknown; process ancestry does not prove a task transfer. [Privacy and evidence boundaries](docs/PRIVACY.md).
 
 ## Development and reproducibility
 
-Run `node scripts/verify-public.mjs` for the isolated model-free baseline. Follow [SOURCE-BUILD.md](SOURCE-BUILD.md) for native build and verification. The release commit passed [source verification](https://github.com/csunichg/CLI-Graph/actions/runs/52480216809) and [clean package verification](https://github.com/csunichg/CLI-Graph/actions/runs/52480216846) on GitHub Actions. The published packages were separately exercised on native Windows and Ubuntu 24.04 WSLg; see [validation scope](RELEASE-CANDIDATE.md) for the exact evidence and remaining limitations.
+Development source includes a clearly labelled offline demonstration from the welcome screen. Sample graph, task receipts and Token figures are synthetic; the demo does not start CLI tools, use real graph APIs or store sample events. This is not yet part of the v0.6.0-preview downloads. The development Diagnostics page also offers a local problem-report preview with a bounded allowlisted summary; no report is sent automatically. The Tools page also offers an explicit, read-only GitHub release check; it never downloads or installs an update.
+
+<details><summary>Screenshot: offline demo (development source, synthetic data)</summary>
+
+![Actual workbench running in offline demonstration mode with synthetic sample data](docs/images/offline-demo-preview.png)
+
+</details>
+
+Run `node scripts/verify-public.mjs` for the isolated model-free baseline. Follow [SOURCE-BUILD.md](SOURCE-BUILD.md) for native build and verification. The release commit passed [source verification](https://github.com/csunichg/CLI-Graph/actions/runs/52563897303) and [clean package verification](https://github.com/csunichg/CLI-Graph/actions/runs/52563897324) on GitHub Actions. The published packages were separately exercised on native Windows and Ubuntu 24.04 WSLg; see [validation scope](RELEASE-CANDIDATE.md) for the exact evidence and remaining limitations.
 
 [Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)
 
