@@ -1,0 +1,93 @@
+name: Clean package verification
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: package-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux-package:
+    name: Linux x64 fresh source-to-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.24.0'
+      - name: Install native build dependencies on the disposable runner
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libzstd-dev libssl-dev libsqlite3-dev python3
+      - name: Build and verify package from pinned source
+        run: bash scripts/build-linux-clean.sh v0.5.4-preview
+      - name: Check adversarial packaging inputs and deterministic reassembly
+        shell: bash
+        run: |
+          sha=$(sha256sum build/clean-linux/base.zip | cut -d' ' -f1)
+          python3 -B tests/linux-fresh-packager-smoke.py build/clean-linux/base.zip "$sha"
+      - name: Validate public native session fixtures
+        run: |
+          node tests/core-native-session-preview-smoke.mjs
+          node tests/kimi-core-native-session-preview-smoke.mjs
+          node tests/minimax-core-native-session-preview-smoke.mjs
+      - name: Print build provenance and archive digests
+        run: cat build/clean-linux/BUILD-INFO.txt
+      # No uploaded installation assets or release publication. Binary redistribution
+      # requires the final artifact review and separate approved release.
+  windows-package:
+    name: Windows x64 fresh source-to-package (build only)
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Obtain and independently check pinned official dependency archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'cli-graph-pinned-inputs'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $pins = Get-Content -Raw scripts/windows-portable-runtime-pins.json | ConvertFrom-Json
+          foreach ($item in $pins.archives) {
+            $file = Join-Path $dir $item.file
+            Invoke-WebRequest -Uri $item.url -OutFile $file
+            if ((Get-FileHash -LiteralPath $file -Algorithm $item.algorithm).Hash.ToLowerInvariant() -ne $item.digest) { throw "Runtime hash mismatch: $($item.id)" }
+          }
+          foreach ($item in $pins.notices) {
+            $file = Join-Path $dir $item.file
+            Invoke-WebRequest -Uri $item.url -OutFile $file
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $item.sha256) { throw 'Notice hash mismatch' }
+          }
+          $nuget = @(
+            @{ name = 'microsoft.web.webview2.1.0.3650.58.nupkg'; url = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.3650.58/microsoft.web.webview2.1.0.3650.58.nupkg'; hash = '911a472128c82ac8baa0c486c23342cc9dd6e7dc50d754e676726642ca065c60' },
+            @{ name = 'zstdsharp.port.0.8.8.nupkg'; url = 'https://api.nuget.org/v3-flatcontainer/zstdsharp.port/0.8.8/zstdsharp.port.0.8.8.nupkg'; hash = 'f6797192deebf4535f0601c2273e750da0c02062e30a3e4a3c4011b9ac22403a' }
+          )
+          foreach ($item in $nuget) {
+            $file = Join-Path $dir $item.name
+            Invoke-WebRequest -Uri $item.url -OutFile $file
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $item.hash) { throw 'NuGet hash mismatch' }
+          }
+      - name: Build independent native package from source and verify inventory
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'cli-graph-pinned-inputs'
+          $out = Join-Path $env:RUNNER_TEMP 'cli-graph-windows-candidate'
+          & .\scripts\build-windows-candidate.ps1 -OutputWork $out -RuntimeDir $dir -WebView2Package (Join-Path $dir 'microsoft.web.webview2.1.0.3650.58.nupkg') -ZstdSharpPackage (Join-Path $dir 'zstdsharp.port.0.8.8.nupkg') -BuildOnly
+          Get-Content (Join-Path $out 'build-evidence.json')
+      # The headless runner verifies package assembly, not a real desktop session.
+      # No artifact uploads, publication, vendor credentials or model calls.

@@ -5,7 +5,7 @@ CLI Graph uses the [MIT License](LICENSE) for its first-party source. The projec
 ## Reproduce changes
 
 1. Follow [SOURCE-BUILD.md](SOURCE-BUILD.md) with the pinned Agent Speed revision and appropriate patches. Use a fresh build directory; do not package a user's working directory.
-2. Run `node --test tests/*.test.mjs` and platform-relevant native/browser smoke tests. Use controlled process names and public/synthetic fixtures in isolated HOME and throwaway browser profiles.
+2. Run `node scripts/verify-public.mjs` and, after compiling the matching native process collector, `node scripts/verify-public.mjs --native`. Run additional platform-relevant checks when appropriate. Use controlled process names and public/synthetic fixtures in isolated HOME and throwaway browser profiles.
 3. Distinguish verified process ancestry, session and task metadata, participating controller receipts, workspace context and actual measured usage. Do not infer one from another. Unknown data must remain unknown.
 4. Document scope, test steps and result, including what you could not verify. Keep optional provider module boundaries and local-only default behavior.
 
