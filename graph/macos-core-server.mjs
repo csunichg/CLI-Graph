@@ -1,3 +1,4 @@
+import {menuStatus} from '../collector/macos/status.mjs';
 import {spawn} from 'node:child_process';
 import {startGraphServer} from './local-http.mjs';
 import {macWorkbench} from '../collector/macos/workbench.mjs';
@@ -15,6 +16,17 @@ async function main(){
   }
   const stop=()=>{process.stdin.pause();app.stop().catch(()=>{process.exitCode=1;});};
   if(args.includes('--menu-bar')){
+    // Keep Dock status current even while WebKit suspends the hidden window.
+    let previous='',pressure='';
+    const publish=()=>{
+      const snapshot=provider.snapshot();
+      const line=menuStatus(snapshot);
+      const level=snapshot.mac_resources?.level??'unknown';
+      if(level!==pressure){console.log('GRAPH_RESOURCE '+level);pressure=level;}
+      if(previous!==line){console.log(line);previous=line;}
+    };
+    publish();
+    setInterval(publish,2000).unref();
     process.stdin.once('end',stop);
     process.stdin.once('error',stop);
     process.stdin.resume();

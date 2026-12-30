@@ -75,6 +75,15 @@ try{
  // A DOM click bypasses hit testing. Exercise the icon and label separately.
  mode='live_macos';
  await wait("document.querySelectorAll('.top [data-page]').length===5");
+ // A subsequent sample should update timestamps without replacing the SVG.
+ await evalJS("window.oldCard=document.querySelector('#graph .node-group');window.oldTime=oldCard.querySelector('.node-sub').textContent");
+ for(const node of nodes)node.last_seen_ms+=10000;
+ await wait("document.querySelector('#graph .node-sub').textContent!==oldTime");
+ assert.equal(await evalJS("oldCard===document.querySelector('#graph .node-group')"),true);
+ fresh=true;
+ await wait("!!document.querySelector('#graph .edge-flow')");
+ fresh=false;
+ await wait("!document.querySelector('#graph .edge-flow')");
  for(const target of ['svg','span']){
   for(const page of ['tasks','sessions','tools','diagnostics','overview']){
    const point=await evalJS(`(()=>{const r=document.querySelector('.top [data-page="${page}"] ${target}').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);

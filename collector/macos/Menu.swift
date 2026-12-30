@@ -4,6 +4,7 @@ import WebKit
 import UniformTypeIdentifiers
 
 final class MenuAgent: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    private var loading: NSWindow?
     private var window: NSWindow?
     private let links: Set<String> = [
         "https://github.com/openai/codex#quickstart",
@@ -21,6 +22,10 @@ final class MenuAgent: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
     private var page: URL?
     private var pending = Data()
     private var stopping = false
+    private let statusItem = NSMenuItem(title: "正在连接", action: nil, keyEquivalent: "")
+    private let resourceItem = NSMenuItem(title: "资源压力", action: #selector(openResources), keyEquivalent: "")
+    private let conflictItem = NSMenuItem(title: "开发冲突", action: #selector(openConflicts), keyEquivalent: "")
+    private let retryItem = NSMenuItem(title: "效率与重试", action: #selector(openInsights), keyEquivalent: "")
     private let openItem = NSMenuItem(title: "正在启动…", action: #selector(showPage), keyEquivalent: "o")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -38,7 +43,15 @@ final class MenuAgent: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
         menu.autoenablesItems = false
         openItem.target = self
         openItem.isEnabled = false
+        statusItem.isEnabled = false
+        menu.addItem(statusItem)
         menu.addItem(openItem)
+        retryItem.target = self
+        resourceItem.target = self
+        menu.addItem(resourceItem)
+        conflictItem.target = self
+        menu.addItem(conflictItem)
+        menu.addItem(retryItem)
         menu.addItem(withTitle: "隐藏窗口", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h").target = NSApp
         menu.addItem(withTitle: "在浏览器打开", action: #selector(openBrowser), keyEquivalent: "b").target = self
         menu.addItem(.separator())
@@ -63,34 +76,86 @@ final class MenuAgent: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
         server.standardInput = input
         server.standardOutput = output
         server.standardError = FileHandle.nullDevice
-        output.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            if data.isEmpty { handle.readabilityHandler = nil; return }
-            DispatchQueue.main.async { self?.receive(data) }
-        }
         server.terminationHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 guard let agent = self, !agent.stopping else { return }
                 agent.fail("本地服务已停止。请检查 Node.js 版本和本机端口权限。")
             }
         }
+        // Present a foreground window while macOS initializes the child process.
+        let startup = NSWindow(contentRect: NSRect(x:0,y:0,width:360,height:100),
+                               styleMask: [.titled], backing:.buffered, defer:false)
+        startup.title = "CLI Graph"
+        startup.isReleasedWhenClosed = false
+        let message = NSTextField(labelWithString:"正在连接本机工作台…")
+        message.sizeToFit()
+        message.setFrameOrigin(NSPoint(x: (360-message.frame.width)/2, y:42))
+        startup.contentView?.addSubview(message)
+        startup.center()
+        startup.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+        loading = startup
         do { try server.run() } catch { fail("无法启动本地服务，请重新构建。"); return }
+        // A single reader preserves order when readiness and status arrive together.
+        let reader = output.fileHandleForReading
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            while true {
+                let data = reader.availableData
+                if data.isEmpty { break }
+                DispatchQueue.main.async { [weak self] in self?.receive(data) }
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now()+15) { [weak self] in
             guard let agent = self, !agent.stopping, agent.page == nil else { return }
-            agent.fail("等待工作台启动超时，请检查项目文件及 Node.js。")
+            agent.fail("本机服务启动超时。请将解压后的完整文件夹放在个人目录下的 Developer 文件夹中再启动，并检查 Node.js 22+。")
         }
     }
     private func receive(_ data: Data) {
-        guard page == nil, !stopping else { return }
+        guard !stopping else { return }
         pending.append(data)
-        if pending.count > 512 { fail("启动响应异常。"); return }
-        guard let end = pending.firstIndex(of: 10) else { return }
-        let line = String(decoding: pending[..<end], as: UTF8.self)
+        while let end = pending.firstIndex(of: 10) {
+            let line = String(decoding: pending[..<end], as: UTF8.self)
+            pending.removeSubrange(...end)
+            if page == nil { acceptPage(line) } else { updateStatus(line) }
+        }
+        if pending.count > 512 { fail("启动响应异常。") }
+    }
+
+    private func updateStatus(_ line: String) {
+        let fields = line.split(separator: " ")
+        if fields.count == 2, fields[0] == "GRAPH_RESOURCE" {
+            let levels = ["unknown":"暂无采样", "partial":"部分可见", "normal":"平稳", "high":"偏高", "critical":"严重"]
+            if let level = levels[String(fields[1])] { resourceItem.title = "资源压力 · " + level }
+            return
+        }
+        let names = ["basic":"基础监控", "paused":"已暂停", "waiting":"等待采样", "detailed":"详细监控"]
+        guard fields.count == 6, fields[0] == "GRAPH_STATUS",
+              let kind = fields[1].split(separator: "-").first, let mode = names[String(kind)],
+              let count = Int(fields[2]), count >= 0,
+              let alerts = Int(fields[3]), (0...24).contains(alerts),
+              let writers = Int(fields[4]), (0...24).contains(writers),
+              let conflicts = Int(fields[5]), (0...3072).contains(conflicts) else { return }
+        let paused = fields[1] == "paused"
+        let offline = fields[1].hasSuffix("-offline")
+        let detail = fields[1].hasPrefix("detailed")
+        let total = alerts + conflicts
+        let process = offline ? "等待进程数据" : "\(count) 个进程" + (fields[1].hasSuffix("-partial") ? "（部分可见）" : "")
+        statusItem.title = paused ? mode : "\(mode) · \(process)"
+        conflictItem.title = detail ? "开发冲突 · \(writers) 个写入会话 · \(conflicts) 个重叠文件" : "开发冲突"
+        retryItem.title = detail ? "效率与重试 · \(alerts) 个会话疑似循环" : "效率与重试"
+        item.button?.toolTip = [statusItem.title, conflictItem.title, retryItem.title].joined(separator: "\n")
+        let suffix = total > 0 ? " ⚠ \(total)" : ""
+        item.button?.title = paused ? " Ⅱ" : (offline ? " …" : " \(count)") + suffix
+        NSApp.dockTile.badgeLabel = total > 0 ? String(total) : nil
+    }
+
+    private func acceptPage(_ line: String) {
         guard line.range(of: #"^GRAPH_READY http://127\.0\.0\.1:[0-9]{1,5}/#[a-f0-9]{64}$"#,
                          options: .regularExpression) != nil,
               let url = URL(string: String(line.dropFirst(12))),
               let port = url.port, (1...65535).contains(port) else { fail("无效的工作台地址。"); return }
-        pending.removeAll()
+        loading?.close()
+        loading = nil
         page = url
         openItem.title = "打开 CLI Graph"
         openItem.isEnabled = true
@@ -115,7 +180,27 @@ final class MenuAgent: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
         windows.addItem(withTitle: "在浏览器打开", action: #selector(openBrowser), keyEquivalent: "b").target = self
         windows.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windows.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let pages = submenu("前往")
+        for (i, title) in ["图谱", "任务", "用量", "扩展", "日志"].enumerated() {
+            let entry = pages.addItem(withTitle: title, action: #selector(goToPage(_:)), keyEquivalent: String(i+1))
+            entry.tag = i
+            entry.target = self
+        }
+        pages.addItem(withTitle: "效率与重试", action: #selector(openInsights), keyEquivalent: "6").target = self
+        pages.addItem(withTitle: "开发冲突", action: #selector(openConflicts), keyEquivalent: "7").target = self
+        pages.addItem(withTitle: "资源压力", action: #selector(openResources), keyEquivalent: "8").target = self
         NSApp.mainMenu = bar
+    }
+
+    @objc func openResources() { navigate(7) }
+    @objc func openConflicts() { navigate(6) }
+    @objc func openInsights() { navigate(5) }
+    @objc func goToPage(_ sender: NSMenuItem) { navigate(sender.tag) }
+    private func navigate(_ index: Int) {
+        guard (0...7).contains(index) else { return }
+        showPage()
+        let view = window?.contentView as? WKWebView
+        view?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('mac-navigate',{detail:\(index)}))")
     }
 
     @objc func showPage() {
@@ -197,6 +282,8 @@ final class MenuAgent: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
     private func fail(_ reason: String) {
         if stopping { return }
         stopping = true
+        loading?.close()
+        loading = nil
         let alert = NSAlert()
         alert.messageText = "CLI Graph"
         alert.informativeText = reason

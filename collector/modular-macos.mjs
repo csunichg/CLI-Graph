@@ -1,3 +1,5 @@
+import {ResourceWindow} from './macos/resources.mjs';
+import {liveInsights} from './macos/efficiency.mjs';
 import {Worker} from 'node:worker_threads';
 import os from 'node:os';
 import {ModularSessionFeed} from './modular-session-feed.mjs';
@@ -21,15 +23,16 @@ export class MacProcessLive {
     const exe=path.join(root,'build','macos-process-exporter');
     if(process.platform!=='darwin') throw Error('MACOS_ONLY');
     if(!existsSync(exe)) throw Error('BUILD_MACOS_PROBE_FIRST');
+    this.resources=new ResourceWindow();
     this.graph=new ReplayGraph();
     this.log=new DiagnosticLog();
     this.adapter=new ModularSnapshotAdapter({source,host_id:'h-'+randomUUID(),boot_id:'b-'+randomUUID()});
     this.feed=new Feed({exe,args:[],env:{},
-      beforeLaunch:()=>{this.instance=randomUUID();this.sequence=0;},
+      beforeLaunch:()=>{this.resources.reset();this.instance=randomUUID();this.sequence=0;},
       onMessage:raw=>this.accept(raw),
-      onLost:()=>this.graph.disconnect()});
+      onLost:()=>{this.resources.reset();this.graph.disconnect();}});
   }
-  accept({rows,exits,partial}){
+  accept({rows,exits,partial,resources}){
     const sequence=++this.sequence;
     const snapshot={
       kind:'p0_process_snapshot',source,scope:'module-scoped-v1',enabled_modules:['codex'],
@@ -45,6 +48,7 @@ export class MacProcessLive {
         second_missing_sequence:sequence}))
     };
     for(const event of this.adapter.convert(snapshot)) this.graph.apply(event);
+    this.resources.add(resources,new Set(rows.filter(r=>r[2]).map(r=>r[0])));
     if(partial&&!this.partial) this.log.add('observation_partial');
     this.partial=partial;
     for(const stream of this.graph.streams.values()){
@@ -63,23 +67,23 @@ export class MacProcessLive {
         resourceLimits:{maxOldGenerationSizeMb:128}
       });
       this.worker=worker;
-      worker.on('message',sample=>{
+      worker.on('message',({sample,insights})=>{
         if(this.worker!==worker)return;
         try{
-          this.sessions.apply(sample);
+          this.sessions.apply(sample);this.insights=insights;
           if(sample.usage_truncated&&!this.truncated)this.log.add('usage_partial');
           this.truncated=sample.usage_truncated;
-        }catch{this.sessions.disconnect();this.log.add('event_rejected');}
+        }catch{this.insights=null;this.sessions.disconnect();this.log.add('event_rejected');}
       });
       worker.on('error',()=>{if(this.worker===worker)this.log.add('collector_connection_lost');});
-      worker.on('exit',()=>{if(this.worker===worker)this.sessions.disconnect();});
+      worker.on('exit',()=>{if(this.worker===worker){this.insights=null;this.sessions.disconnect();}});
     }
     this.feed.start();this.log.add('collector_start');
   }
   stop(){
     const worker=this.worker;this.worker=null;
-    worker?.terminate();this.sessions?.disconnect();
-    this.feed.stop();this.log.add('collector_stop');
+    this.insights=null;worker?.terminate();this.sessions?.disconnect();
+    this.resources.reset();this.feed.stop();this.log.add('collector_stop');
   }
   clearDiagnostics(){this.log.clear();}
   snapshot(){
@@ -88,6 +92,8 @@ export class MacProcessLive {
       module_catalog:[{id:'codex',display_name:'Codex',kind:'builtin',status:'builtin',enabled:true,capabilities:this.sessions?['process_discovery','session_observation']:['process_discovery']}],
       session_feed:this.sessions?.snapshot()??{health:'disabled',nodes:[],process_binding:'unknown',semantic_delegation:'not_implemented'},
       diagnostics:{process:this.feed.diagnostics(),session:this.sessions?{received:this.sessions.sequence,last_received_ms:this.sessions.last}:null},diagnostic_log:this.log.preview(),
+      mac_resources:this.resources.snapshot(),
+      mac_efficiency:liveInsights(this.insights),
       usage_summary:this.sessions?.usageSummary??null,
       task_observation:this.sessions?{...this.sessions.taskObservation,evidence_class:'runtime_metadata'}:null,semantic_delegation:'not_implemented'};
   }

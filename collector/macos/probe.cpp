@@ -9,6 +9,7 @@
 
 using namespace std;
 using Identity = pair<int, uint64_t>;
+void emitResources(const vector<Identity>&);
 struct Row { int parent; uint64_t start; bool target; };
 
 int main() {
@@ -36,8 +37,10 @@ int main() {
             rows[pid] = {int(b.pbi_ppid), b.pbi_start_tvsec*1000000 + b.pbi_start_tvusec,
                          strncmp(b.pbi_name, "codex", sizeof b.pbi_name) == 0};
         }
+        vector<Identity> targets;
         for (auto &[pid, row] : rows) {
             if (!row.target) continue;
+            targets.emplace_back(pid,row.start);
             missing[{pid, row.start}] = 0;
             int p = pid;
             while (rows.count(p) && selected.insert(p).second) p = rows.at(p).parent;
@@ -67,7 +70,9 @@ int main() {
             }
             ++it;
         }
-        cout << "]}" << endl;
+        cout << "]";
+        emitResources(targets);
+        cout << "}" << endl;
         sleep(1);
     }
 }

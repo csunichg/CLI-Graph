@@ -1,5 +1,7 @@
+import {patchTracker,findConflicts} from './conflicts.mjs';
 // Read a bounded window of local Codex rollouts. Only anonymous metadata crosses
 // the worker boundary. No transcript text, command arguments or paths are sent.
+import {efficiency} from './efficiency.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHmac,randomBytes,randomUUID} from 'node:crypto';
@@ -23,8 +25,25 @@ function parse(fd,size,hash){
   };
   const offset=Math.max(0,size-limit);
   const text=read(offset,size-offset);
-  const first=offset?read(0,Math.min(size,limit)):text;
-  const head=JSON.parse(first.slice(0,first.indexOf('\n')));
+  // Large active rollouts usually have a short header. Decode only that line,
+  // preserving the original 2 MiB cap even for long, multibyte metadata.
+  let first=text;
+  if(offset){
+    const chunks=[];
+    for(let pos=0;pos<limit;){
+      const buf=Buffer.alloc(Math.min(Math.max(4096,pos),limit-pos));
+      const n=fs.readSync(fd,buf,0,buf.length,pos);
+      if(!n)break;
+      const bytes=buf.subarray(0,n),end=bytes.indexOf(10);
+      chunks.push(end<0?bytes:bytes.subarray(0,end+1));
+      if(end>=0)break;
+      pos+=n;
+    }
+    first=Buffer.concat(chunks).toString('utf8');
+  }
+  const newline=first.indexOf('\n');
+  if(newline<0)throw Error('INCOMPLETE_HEADER');
+  const head=JSON.parse(first.slice(0,newline));
   if(head.type!=='session_meta'||!validId(head.payload?.id))throw Error('INVALID_HEADER');
   const session_key=hash('session',head.payload.id);
   const base={harness:'codex',session_key};
@@ -34,15 +53,20 @@ function parse(fd,size,hash){
   const lines=text.split('\n');
   if(lines.pop())result.partial=true; // The final record can still be in flight.
   if(offset)lines.shift();
+  const stats=efficiency(hash),patches=patchTracker(head.payload.cwd,hash);
   const seen=new Set();
   for(const line of lines){
-    if(!line.includes('"event_msg"'))continue;
-    if(line.length>131072){result.partial=true;continue;}
+    if(!line.includes('"turn_context"')&&!line.includes('"event_msg"')&&!(line.includes('"response_item"')&&line.includes('_call')))continue;
+    if(line.length>131072){stats.reset();result.partial=true;continue;}
     let rec;
-    try{rec=JSON.parse(line);}catch{result.partial=true;continue;}
+    try{rec=JSON.parse(line);}catch{stats.reset();result.partial=true;continue;}
     const p=rec?.payload,at=Date.parse(rec?.timestamp);
-    if(rec?.type!=='event_msg'||!p||!Number.isSafeInteger(at)||at<=0)continue;
+    if(!p||!Number.isSafeInteger(at)||at<=0){stats.reset();continue;}
+    patches.observe(rec.type,p,at);
+    if(rec.type==='response_item'){stats.observe(p,at);continue;}
+    if(rec.type!=='event_msg')continue;
     const kind=lifecycle.get(p.type);
+    if(kind)stats.observe(p,at,kind);
     if(kind&&validId(p.turn_id)){
       const task_key=hash('turn',session_key,p.turn_id);
       const event_key=hash('event',task_key,kind,at);
@@ -64,10 +88,13 @@ function parse(fd,size,hash){
   }
   if(result.events.length>2000||result.usage.length>1000)result.partial=true;
   result.events=result.events.slice(-2000);result.usage=result.usage.slice(-1000);
+  result.writes=patches.writes;result.partial ||= patches.partial;
+  result.efficiency={session:session_key.slice(0,12),...stats.summary,
+    tokens:result.usage.length?result.usage.reduce((sum,u)=>sum+(u.input??0)+(u.output??0),0):null};
   return result;
 }
 
-export function createScanner(home){
+export function createScanner(home,onInsights){
   const salt=randomBytes(32),instance=randomUUID();
   const hash=(...parts)=>createHmac('sha256',salt).update(JSON.stringify(parts)).digest('hex');
   let sequence=0,cache=new Map();
@@ -76,7 +103,7 @@ export function createScanner(home){
       collector_instance_id:instance,sequence:++sequence,observed_at_ms:now,state:'no_sources',
       observations:[],task_capable_modules:['codex'],task_events:[],project_bindings:[],session_links:[],
       usage_observations:[],task_truncated:false,usage_truncated:false};
-    const next=new Map(),sessions=new Set(),files=[];
+    const next=new Map(),sessions=new Set(),files=[],rows=[],sources=[];
     let partial=false;
     const root=path.join(home,'sessions');
     try{
@@ -111,6 +138,8 @@ export function createScanner(home){
         next.set(key,r);
         if(sessions.has(r.observation.session_key)){partial=true;continue;}
         sessions.add(r.observation.session_key);
+        rows.push(r.efficiency);
+        sources.push({session:r.efficiency.session,writes:r.writes});
         s.observations.push(r.observation);
         if(r.binding)s.project_bindings.push(r.binding);
         s.task_events.push(...r.events);
@@ -124,11 +153,13 @@ export function createScanner(home){
     s.usage_truncated=partial||s.usage_observations.length>1000;
     s.task_events=s.task_events.sort((a,b)=>a.occurred_at_ms-b.occurred_at_ms).slice(-2000);
     s.usage_observations=s.usage_observations.sort((a,b)=>a.end_ms-b.end_ms).slice(-1000);
+    onInsights?.({rows,overlap:findConflicts(sources,now),partial:s.usage_truncated||s.task_truncated,at:now});
     return s;
   };
 }
 if(parentPort&&workerData?.codexHome){
-  const scan=createScanner(workerData.codexHome);
-  const sample=()=>parentPort.postMessage(scan());
+  let insights;
+  const scan=createScanner(workerData.codexHome,x=>{insights=x;});
+  const sample=()=>parentPort.postMessage({sample:scan(),insights});
   sample();setInterval(sample,5000);
 }

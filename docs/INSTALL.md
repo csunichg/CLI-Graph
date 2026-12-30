@@ -40,6 +40,8 @@ open ./CLI-Graph.app
 
 **Actions 构建包** 在 [Actions](https://github.com/csunichg/CLI-Graph/actions/workflows/macos.yml) 选择可信分支和提交对应的成功运行，下载 `CLI-Graph-macOS-arm64`。解开外层压缩包，在含 ZIP 和校验文件的目录运行 `shasum -a 256 -c CLI-Graph-macOS-arm64-*.zip.sha256`。确认通过后解开内层 ZIP，保留整个文件夹。构建包仅临时签名，未公证。若系统拦截，建议从已核对的源码本地构建。
 
+**建议位置** 将整个项目放在个人目录下的 `~/Developer/`，保留应用与同级文件。如果从「文稿」目录打开时出现启动超时，请将整个解压目录移到上述位置再试。
+
 **运行与排错** 应用从 `/opt/homebrew/bin` 或 `/usr/local/bin` 查找 Node。若只在 nvm 等终端环境中安装了 Node，可在项目根目录用 `sh Start-Core-macOS.sh` 在浏览器启动，按 Ctrl+C 停止。不要分享包含令牌的本地地址。
 
 The Mac app starts basic process monitoring on launch. Choose **用量 → 启用任务与用量 → Codex** to opt into session metadata. Third-party monitoring modules are unavailable. Use ⌘B for the browser, ⌘O to reopen the window and ⌘Q to stop monitoring. See [scope and verification](../SOURCE-BUILD.md#macos).

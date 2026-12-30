@@ -36,6 +36,20 @@ Ctrl+C 停止。不要分享含访问令牌的地址。更新后需退出并重�
 「扩展」中的「接入工具」使用现有安装流程，需支持依赖限制的 npm 11+，
 安装前需确认。安装 CLI 并不启用第三方监控插件。
 
+**效率与重试（⌘6）** 在「用量」启用 Codex 详细监控后可用。⌘1–5 分别打开图谱、任务、用量、扩展和日志。菜单栏约每 2 秒更新进程数，详细模式下会话记录约每 5 秒采样一次，出现提醒时显示需留意的会话数，Dock 也会显示角标。关闭窗口后仍监控，⌘Q 退出。只提醒，不自动停止任务。
+
+Only explicit start/end pairs count toward completed task duration (including waits). Per-session tokens sum deduplicated single-response input and output in each file window. Session totals can cover more records than the combined usage view, which caps records across files. Missing events, truncation and concurrent calls can reduce coverage. This is not a quality score.
+
+In detailed mode the local worker matches serial Codex shell calls to structured result headers by call ID. Three consecutive identical command and working-directory fingerprints returning the same nonzero code within five minutes in one turn produce a possible loop warning. A successful command, changed failure, turn end or two minutes without another matching failure clears the warning. Unsupported output formats are skipped. Intended retries and nonzero search results may also trigger a warning. Raw commands, outputs and fingerprints stay out of the UI, history and status pipe. Only aggregate counts go to the menu bar.
+
+**多 Agent 开发冲突（⌘7）** 在任务页查看最近 5 分钟内不同 Codex 会话成功修改同一路径的记录。仅在同意会话读取后运行。菜单栏数字为观察到的进程数，展开后显示近期写入会话、重叠文件和疑似循环数。警告与 Dock 角标合计重叠文件数和疑似循环会话数。进入基础模式或暂停后清除提醒。
+
+The worker compares normalized absolute paths using ephemeral keyed hashes. It uses successful patch_apply_end events or paired apply_patch success responses, retaining up to 256 unique paths per rollout. It never opens project files. Only anonymous labels and times identify overlapping edits. The UI shows the latest 20 overlapping paths. A warning indicates recent edits, not a confirmed overwrite or a Git merge conflict. Path aliases, shell writes, external editors and missing or truncated events may escape detection. No automated intervention occurs.
+
+**Mac 资源压力（⌘8）** 基础模式即可使用。菜单栏可直接打开「用量」中的资源面板。按秒采样，保留约 30 秒内存记录。只统计本用户可见的 Codex 候选进程，常驻内存含共享页，不表示独占物理内存。单进程 CPU 以一个逻辑核心为 100%，整机 CPU 按全部核心归一。无法获取内存压力或 Swap 时显示未知。热状态来自系统，不显示温度值。
+
+The local advice and copyable prompt use fixed templates. System memory warnings and elevated thermal state take precedence. A 10-sample mean CPU of at least 85% or swap-out averaging at least 8 MiB/s over a window of 10–30 seconds also triggers a warning. These are application heuristics, not Apple thresholds. The prompt contains no PID, path or transcript. No model request, process termination or system changes occur.
+
 **Packaging.** Run `bash scripts/package-macos.sh --verify` in a Git checkout to build committed HEAD in a temporary directory, verify the extracted arm64 binaries, icon and signature, and run the public suite against the extracted package. The ZIP and SHA-256 file appear in `build/`. Omit `--verify` for package checks only. Local edits and runtime data are excluded. The macOS workflow uploads successful builds as artifacts for 14 days.
 
 **Scope and verification.** The desktop app expects Node under /opt/homebrew/bin
