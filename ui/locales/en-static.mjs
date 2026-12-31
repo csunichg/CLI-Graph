@@ -187,6 +187,7 @@ export default Object.freeze({
 "检查更新":"Check for updates",
 "查看官方发行页":"Official releases",
 "诊断日志":"Diagnostic logs",
+"记录":"Records",
 "筛选和导出本机脱敏诊断记录。":"Filter and export local sanitized diagnostics.",
 "查看本地观察提示与错误原因":"View local observer messages and error causes",
 "更多筛选":"More filters",
@@ -248,5 +249,12 @@ export default Object.freeze({
 "暂无可核实的资源采样。":"No verified resource samples yet.",
 "CPU 以一个逻辑核心为 100%，多线程可超过 100%。内存为 RSS / 工作集，求和可能重复计入共享页，并非独占内存。未知不记为零，仅统计已验证进程身份。":"CPU counts one logical core as 100%; multi-threaded processes can exceed 100%. Memory is RSS / working set; sums may double-count shared pages, not exclusive memory. Unknown is not zero; only verified process identities are measured.",
 "进程资源明细":"Per-process resource details" ,
-"厂商报告的生成速率和当前上下文容量：暂无可核实字段。累计 Token、时间窗用量与任务记录跨度不能代表生成速度、上下文占用或剩余订阅额度。":"Provider-reported generation rate and current context capacity: no verified fields. Cumulative Tokens, usage windows and recorded task spans do not represent generation speed, context occupancy or remaining subscription quota."
+"厂商报告的生成速率和当前上下文容量：暂无可核实字段。累计 Token、时间窗用量与任务记录跨度不能代表生成速度、上下文占用或剩余订阅额度。":"Provider-reported generation rate and current context capacity: no verified fields. Cumulative Tokens, usage windows and recorded task spans do not represent generation speed, context occupancy or remaining subscription quota.",
+"仅本机访问（127.0.0.1），不调用模型":"Local access only (127.0.0.1); no model calls",
+"查看本机 AI 工具的进程、任务和用量。":"View local AI processes, tasks and usage.",
+"查看已记录的任务状态和回执。启动关系不代表任务分发。":"View recorded task states and receipts. Process ancestry does not imply delegation.",
+"按已核实的当前工作区归组，不推断历史归属。":"Group by verified current workspaces; past ownership is not inferred.",
+"管理采集模块，查看官方安装方式。":"Manage collectors and view official installation instructions.",
+"仅显示已核实的会话，不推断进程归属。":"Show verified sessions without inferring process ownership.",
+"演示模式（模拟数据）":"Demo (synthetic data)"
 });

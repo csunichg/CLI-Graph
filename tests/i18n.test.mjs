@@ -24,3 +24,13 @@ test('all literal tr() strings in the app have English coverage, without transla
  for(const m of matches){const key=m[1].replace(/\\n/g,'\n').replace(/\\'/g,"'").replace(/\\\\/g,'\\');if(/[\u3400-\u9fff]/.test(key))assert.notEqual(translate('en',key),key,'Missing: '+key);}
  assert.doesNotMatch(source,/anon\([^)]*\)\s*!==\s*tr\(/);
 });
+
+test('display dates and quantities are stable in Chinese and English, including unknowns',async()=>{
+ const {formatTimestamp,formatCount,formatDecimal}=await import('../ui/i18n.mjs');
+ assert.equal(formatTimestamp(new Date(2026,11,30,9,3,5).getTime()),'2026-12-30 09:03:05');
+ for(const bad of [null,undefined,NaN,Infinity,0,-1,9e99])assert.equal(formatTimestamp(bad),null);
+ assert.equal(formatCount(1234567),'1,234,567');assert.equal(formatCount(0),'0');
+ assert.equal(formatCount(null),null);assert.equal(formatCount(1.1),null);
+ assert.equal(formatDecimal(1234.56),'1,234.6');assert.equal(formatDecimal(0),'0');
+ assert.equal(formatDecimal(null),null);
+});

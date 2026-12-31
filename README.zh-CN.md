@@ -10,16 +10,18 @@ CLI Graph 是本地优先、默认只读的可视化工作台，展示 CLI 进�
 
 ## 开始使用
 
-**[下载 v0.6.0-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.6.0-preview)**，Windows x64 与 Linux x64 便携桌面预发行版。
+**[下载 v0.9.3-preview](https://github.com/csunichg/CLI-Graph/releases/tag/v0.9.3-preview)**，Windows x64 与 Linux x64 便携桌面预发行版。
 
 | 平台 | 完整版（离线扩展齐全） | 精简版（按需下载扩展） | 解压后启动 |
 |---|---|---|---|
-| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Windows-x64-v0.6.0-preview.zip) | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Windows-x64-slim-v0.6.0-preview.zip) | 双击 `CLI-Graph.exe` |
-| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Linux-x64-v0.6.0-preview.tar.gz) | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/CLI-Graph-Linux-x64-slim-v0.6.0-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
+| Windows x64 | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.9.3-preview/CLI-Graph-Windows-x64-v0.9.3-preview.zip) | [ZIP](https://github.com/csunichg/CLI-Graph/releases/download/v0.9.3-preview/CLI-Graph-Windows-x64-slim-v0.9.3-preview.zip) | 双击 `CLI-Graph.exe` |
+| Linux x64 | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.9.3-preview/CLI-Graph-Linux-x64-v0.9.3-preview.tar.gz) | [tar.gz](https://github.com/csunichg/CLI-Graph/releases/download/v0.9.3-preview/CLI-Graph-Linux-x64-slim-v0.9.3-preview.tar.gz) | `./Start-Desktop-Linux.sh` |
 
-对照 [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.6.0-preview/SHA256SUMS.txt) 校验压缩包。运行环境与浏览器回退见[快速上手](docs/INSTALL.md)。无需 AI 账户、API Key 或付费调用即可打开工作台；也可自行[源码构建](SOURCE-BUILD.md)。
+对照 [SHA256SUMS.txt](https://github.com/csunichg/CLI-Graph/releases/download/v0.9.3-preview/SHA256SUMS.txt) 校验压缩包。运行环境与浏览器回退见[快速上手](docs/INSTALL.md)。无需 AI 账户、API Key 或付费调用即可打开工作台；也可自行[源码构建](SOURCE-BUILD.md)。
 
 Windows 便携包不捆绑 npm/npx/Corepack；工具安装提供官方指引，不影响本地监控和 DLC。
+
+**v0.9.3-preview：** 精简工作台、统一页面宽度与数字/日期格式、删除装饰性状态标记。原生采集器与 DLC 不变。仍为预发行版；具体实测范围见 Release。
 
 ## 主要功能
 
@@ -46,7 +48,7 @@ Windows 便携包不捆绑 npm/npx/Corepack；工具安装提供官方指引，�
 
 ## 参与开发
 
-开发源码已加入欢迎页的离线演示入口。示例进程、任务回执和 Token 均为模拟数据，不启动 CLI、不访问真实图谱 API，也不保存模拟事件；尚未包含在 v0.6.0-preview 下载包中。 开发版诊断页也提供脱敏问题报告预览，只导出有限的状态与诊断次数，不会自动发送。工具页可手动检查官方 GitHub 发行信息，不会自动下载或安装更新。欢迎页和工作台提供 EN/中文切换；原生系统对话框、结构化导出格式保持不变。图谱稳态刷新改为就地更新，可[复现模拟节点浏览器性能测试](docs/GRAPH-PERFORMANCE.md)。开发版新增独立项目概览，仅依据明确的会话当前工作区归组，歧义会话保留未分组。任务页增加核对过发送及接收的角色关系图和序列核验回执链，未核实的发送不绘制边。[模拟任务关系图截图](docs/images/offline-demo-task-relationships.png) 展示独立视图，已核实的回执链可逐步回看，不影响实时监控。开发版图谱筛选新增按工具概览、已确认子树折叠、专注模式及显式比例/空白拖动，默认仍为自适应和原生横向滚动。开发版增加已核实进程身份的 CPU / RSS 或工作集观测及采样覆盖，未知不计零，不推断生成速率与上下文容量。参见[资源证据与限制](docs/RESOURCE-EVIDENCE.md)。
+开发源码已加入欢迎页的离线演示入口。示例进程、任务回执和 Token 均为模拟数据，不启动 CLI、不访问真实图谱 API，也不保存模拟事件；v0.9.3-preview 已包含该演示。 开发版诊断页也提供脱敏问题报告预览，只导出有限的状态与诊断次数，不会自动发送。工具页可手动检查官方 GitHub 发行信息，不会自动下载或安装更新。欢迎页和工作台提供 EN/中文切换；原生系统对话框、结构化导出格式保持不变。图谱稳态刷新改为就地更新，可[复现模拟节点浏览器性能测试](docs/GRAPH-PERFORMANCE.md)。开发版新增独立项目概览，仅依据明确的会话当前工作区归组，歧义会话保留未分组。任务页增加核对过发送及接收的角色关系图和序列核验回执链，未核实的发送不绘制边。[模拟任务关系图截图](docs/images/offline-demo-task-relationships.png) 展示独立视图，已核实的回执链可逐步回看，不影响实时监控。开发版图谱筛选新增按工具概览、已确认子树折叠、专注模式及显式比例/空白拖动，默认仍为自适应和原生横向滚动。开发版增加已核实进程身份的 CPU / RSS 或工作集观测及采样覆盖，未知不计零，不推断生成速率与上下文容量。参见[资源证据与限制](docs/RESOURCE-EVIDENCE.md)。
 
 <details><summary>查看开发版离线演示截图（模拟数据）</summary>
 

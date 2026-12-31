@@ -27,3 +27,15 @@ export function localizeStatic(document,locale){
   }
  }
 }
+
+// Deliberately locale-independent display formats; IDs and source evidence stay exact.
+const integerFormatter=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+const decimalFormatter=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+export const formatCount=value=>Number.isSafeInteger(value)&&value>=0?integerFormatter.format(value):null;
+export const formatDecimal=value=>typeof value==='number'&&Number.isFinite(value)?decimalFormatter.format(value):null;
+export function formatTimestamp(value){
+ if(!Number.isFinite(value)||value<=0)return null;
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return null;
+ const pad=n=>String(n).padStart(2,'0');
+ return String(d.getFullYear()).padStart(4,'0')+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+}
